@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rating Lab</title>
+<meta name="description" content="An AI research agent that searches for fairer, more accurate chess rating rules, tested on 1.5M real games. roadtoycmu">
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--ink:#1d1d1b;--muted:#6b6a65;--line:#e3e1da;--accent:#2f5d50;--good:#2f7d4f;--bad:#b3452f;--warn:#a87412;--mono:ui-monospace,SFMono-Regular,Menlo,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#141513;--card:#1d1f1c;--ink:#ecebe6;--muted:#a3a29b;--line:#30322e;--accent:#8fc4b2;--good:#7cc79a;--bad:#ec8b74;--warn:#e2b65a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;padding:0 16px}
+main{max-width:1000px;margin:0 auto;padding-block:40px 80px}
+h1{font-size:clamp(2rem,5vw,3rem);line-height:1.1;margin:.2em 0 .3em;letter-spacing:-.02em}
+h2{font-size:1.35rem;margin:2.4em 0 .6em}
+.kicker{font:600 .8rem/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.lede{font-size:1.15rem;color:var(--muted);max-width:46em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.stat b{display:block;font-size:1.7rem;letter-spacing:-.02em}
+.stat span{color:var(--muted);font-size:.9rem}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
+td.num{font-family:var(--mono);white-space:nowrap}
+.good{color:var(--good)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+.pill{display:inline-block;font:600 .75rem/1 var(--mono);padding:4px 7px;border-radius:99px;border:1px solid currentColor}
+.feed{display:flex;flex-direction:column;gap:10px;max-height:640px;overflow:auto;padding-right:4px}
+.ev{border-left:3px solid var(--line);padding:6px 0 6px 12px}
+.ev .k{font:600 .72rem/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.ev.say{border-color:var(--accent)}.ev.experiment{border-color:var(--good)}.ev.rejected,.ev.submitbad{border-color:var(--bad)}.ev.diagnose{border-color:var(--warn)}
+.ev pre{white-space:pre-wrap;word-break:break-word;font:13px/1.45 var(--mono);margin:6px 0 0;color:var(--ink)}
+.ev p{margin:.3em 0 0;white-space:pre-wrap}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+button{font:inherit;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.loop{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.loop .card h3{margin:0 0 4px;font-size:1rem}
+.loop .card p{margin:0;color:var(--muted);font-size:.9rem}
+.note{color:var(--muted);font-size:.9rem}
+blockquote{margin:0;padding:14px 18px;border-left:3px solid var(--accent);background:var(--card);border-radius:0 10px 10px 0;white-space:pre-wrap}
+a{color:var(--accent)}
+footer{margin-top:60px;color:var(--muted);font-size:.85rem}
+</style>
+</head>
+<body>
+<main>
+<div class="kicker">RTY Buildathon #2 · Track 02 Research · roadtoycmu</div>
+<h1>Rating Lab</h1>
+<p class="lede">An AI research agent that looks for a better chess rating rule, tests every idea on 1.5 million real games, and is not allowed to treat players differently by age, sex or nationality.</p>
+
+<div class="grid" id="stats"></div>
+
+<h2>Why this needs an agent</h2>
+<div class="card">
+<p style="margin-top:0">FIDE ratings decide seeding, titles, prize money and national team places for about a million players. The current rules are known to be off. The expected-score table overstates rating gaps, fast-improving players are underrated, and players returning from long breaks are mis-rated. Rating bodies change rules rarely, and mostly on intuition.</p>
+<p>The best published fixes use <b>age</b>, such as junior bonuses and age-based return penalties. That treats people differently by who they are. Rating Lab asks a harder question: <b>can results, rating level and time away alone fix the same problems?</b> Answering that takes many rounds of hypothesis, test and diagnosis against real data. It is open-ended research, not a single prompt.</p>
+</div>
+
+<h2>How the harness works</h2>
+<div class="loop">
+<div class="card"><h3>1 · Memory</h3><p>Reads the lab notebook (every experiment so far) and lessons left by earlier runs.</p></div>
+<div class="card"><h3>2 · Diagnose</h3><p>Asks where predictions still miss: by rating band, time away, recent form.</p></div>
+<div class="card"><h3>3 · Hypothesise</h3><p>Writes one hypothesis and a rule in a small, age-blind rule language.</p></div>
+<div class="card"><h3>4 · Test</h3><p>The harness replays 1.5M games month by month and scores 8 search seasons against FIDE.</p></div>
+<div class="card"><h3>5 · Gates</h3><p>Protected inputs are rejected. A fairness gate blocks any rule that miscalibrates an age, sex or federation group.</p></div>
+<div class="card"><h3>6 · Check its own report</h3><p>Every number in the write-up must exist in the notebook, or it is sent back.</p></div>
+<div class="card"><h3>7 · Locked holdout</h3><p>The last 3 seasons stay hidden. The harness scores the final pick on them once.</p></div>
+<div class="card"><h3>8 · Human control</h3><p>Asks before spending money, has a dollar cap, and stops on Ctrl-C or a STOP file.</p></div>
+</div>
+
+<h2>Result on the hidden seasons</h2>
+<p class="note">Scored once, after the agent finished, on 2023-24 to 2025-26. Negative Brier change means more accurate than FIDE.</p>
+<div class="card scroll" id="leader"><p class="note">No run published yet.</p></div>
+
+<h2>The agent's final report</h2>
+<div id="report"><p class="note">No run published yet.</p></div>
+
+<h2>Watch the agent work</h2>
+<p class="note">A replay of a recorded run: what it said, what it tested, and what the guardrails rejected.</p>
+<div class="controls"><button class="primary" id="play">▶ Replay run</button><button id="all">Show everything</button></div>
+<div class="card"><div class="feed" id="feed"><p class="note">Press replay.</p></div></div>
+
+<h2>Lab notebook</h2>
+<div class="card scroll" id="notebook"><p class="note">No run published yet.</p></div>
+
+<h2>Bias check</h2>
+<div class="card">
+<p style="margin-top:0">Three layers, all in code and covered by tests (<code>tests/test_bias_real.py</code>, <code>tests/test_harness.py</code>):</p>
+<ol>
+<li><b>No protected inputs.</b> The rule language has no field for age, sex, federation or title. Rules that try to add one are rejected before they run.</li>
+<li><b>Counterfactual invariance test.</b> We randomly reassign every player's age group, sex and federation and replay. Every prediction comes out bit-for-bit identical, so no rating decision depends on who a player is.</li>
+<li><b>Outcome audit (fairness gate).</b> For each age group, sex and the 12 largest federations, calibration error may not grow more than 0.25 percentage points over FIDE's. Example: return penalties of −40/−80/−120 points improve average accuracy but miscalibrate Chinese and Indian players, so the gate blocks them.</li>
+</ol>
+<div class="scroll" id="fair"></div>
+</div>
+
+<footer>
+Built at RTY Buildathon #2 (2 Dec 2026) by team SlopMaxxer's: Aditya Sharma and Ayush Kakkar. The agent runs on Claude Opus 5.5 via the Anthropic API. The research method and data come from <a href="https://github.com/nipuncanyou/fide-rating-research">Nipun Anand's fide-rating-research</a>, used with his permission. The game data (The Week in Chess) is not published here; this page shows aggregate results only. Nothing here is endorsed by FIDE. Code: <a href="https://github.com/shinnyminny/RTY-2-SlopMaxxers">github.com/shinnyminny/RTY-2-SlopMaxxers</a>.
+</footer>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pct=v=>v==null?"–":(v>0?"+":"")+Number(v).toFixed(3)+"%";
+const cls=v=>v<0?"good":v>0?"bad":"";
+const rule=r=>`<code>${esc(JSON.stringify(r))}</code>`;
+fetch("data/run.json").then(r=>r.ok?r.json():null).then(d=>{if(d)render(d)}).catch(()=>{});
+function render(d){
+  const nb=d.notebook||[], ok=nb.filter(e=>e.status==="ok"), rej=nb.filter(e=>e.status!=="ok");
+  const fin=d.final||{}, h=d.holdout||[];
+  const agentH=h.find(e=>e.who==="agent");
+  const ev=d.events||[];
+  const bounced=ev.filter(e=>e.kind==="submit"&&e.problems&&e.problems.length).length;
+  $("#stats").innerHTML=[
+    [agentH?pct(agentH.holdout.brier_vs_fide_pct):"–","Agent pick vs FIDE on hidden seasons (Brier)"],
+    [ok.length,"experiments on 1.5M games"],
+    [rej.length+ok.filter(e=>!e.result.fairness.passed).length,"rules blocked by guardrails"],
+    [bounced,"reports sent back for invented numbers"],
+    [fin.usd!=null?"$"+fin.usd.toFixed(2):"–","API cost of the run"]
+  ].map(([b,s])=>`<div class="card stat"><b>${b}</b><span>${s}</span></div>`).join("");
+  if(h.length){
+    $("#leader").innerHTML=`<table><tr><th>Rule</th><th>Who</th><th>Brier vs FIDE</th><th>Seasons better</th><th>Fairness</th></tr>`+
+    h.map(e=>`<tr><td>${esc(e.name)}<br>${rule(e.rule)}</td><td>${esc(e.who)}</td><td class="num ${cls(e.holdout.brier_vs_fide_pct)}">${pct(e.holdout.brier_vs_fide_pct)}</td><td class="num">${e.holdout.seasons_better}/${e.holdout.seasons}</td><td>${e.holdout.fairness.passed?'<span class="pill good">pass</span>':'<span class="pill bad">fail</span>'}</td></tr>`).join("")+`</table>`;
+    if(agentH){
+      const rows=agentH.holdout.fairness.groups.filter(g=>g.gated);
+      $("#fair").innerHTML=`<p class="note">Agent pick on the hidden seasons: calibration error per group (mean score minus expected, percentage points; closer to 0 is fairer).</p><table><tr><th>Attribute</th><th>Group</th><th>Player-games</th><th>FIDE</th><th>Agent rule</th><th>Change in |error|</th></tr>`+
+      rows.map(g=>`<tr><td>${esc(g.attribute)}</td><td>${esc(g.group)}</td><td class="num">${g.player_games.toLocaleString()}</td><td class="num">${g.fide_error_pp.toFixed(2)}</td><td class="num">${g.rule_error_pp.toFixed(2)}</td><td class="num ${cls(g.change_pp)}">${g.change_pp>0?"+":""}${g.change_pp.toFixed(2)}</td></tr>`).join("")+`</table>`;
+    }
+  }
+  if(fin.final){
+    $("#report").innerHTML=`<blockquote>${esc(fin.final.report)}</blockquote><p class="note">Recommended rule: ${rule(fin.final.rule)} · stopped because: ${esc(fin.reason)}</p>`;
+  }
+  if(nb.length){
+    $("#notebook").innerHTML=`<table><tr><th>#</th><th>Hypothesis</th><th>Rule</th><th>Search Brier</th><th>Seasons</th><th>Fairness</th></tr>`+
+    nb.map(e=>{
+      if(e.status!=="ok")return `<tr><td>${e.id}</td><td>${esc(e.hypothesis)}</td><td>${rule(e.rule)}</td><td colspan="3" class="bad">rejected: ${esc(e.error)}</td></tr>`;
+      const r=e.result,f=r.fairness;
+      return `<tr><td>${e.id}</td><td>${esc(e.hypothesis)}</td><td>${rule(e.rule)}</td><td class="num ${cls(r.brier_vs_fide_pct)}">${pct(r.brier_vs_fide_pct)}</td><td class="num">${r.seasons_better}/${r.seasons}</td><td>${f.passed?'<span class="pill good">pass</span>':'<span class="pill bad">fail</span><br><span class="note">'+f.failures.map(x=>esc(x.group)+" +"+x.change_pp+"pp").join(", ")+'</span>'}</td></tr>`}).join("")+`</table>`;
+  }
+  const items=ev.filter(e=>["say","think","experiment","rejected","duplicate","diagnose","submit","end"].includes(e.kind)).map(evHtml);
+  const feed=$("#feed");
+  let timer=null;
+  $("#all").onclick=()=>{clearInterval(timer);feed.innerHTML=items.join("");};
+  $("#play").onclick=()=>{clearInterval(timer);feed.innerHTML="";let i=0;timer=setInterval(()=>{if(i>=items.length)return clearInterval(timer);feed.insertAdjacentHTML("beforeend",items[i++]);feed.scrollTop=feed.scrollHeight;},900);};
+}
+function evHtml(e){
+  switch(e.kind){
+    case "say": return `<div class="ev say"><div class="k">agent</div><p>${esc(e.text)}</p></div>`;
+    case "think": return `<div class="ev"><div class="k">reasoning (summary)</div><p class="note">${esc(e.text.slice(0,600))}${e.text.length>600?"…":""}</p></div>`;
+    case "experiment": return `<div class="ev experiment"><div class="k">experiment ${e.id}</div><p><b>${esc(e.hypothesis)}</b></p><pre>${esc(JSON.stringify(e.rule))}\n→ Brier ${pct(e.result.brier_vs_fide_pct)} · better in ${e.result.seasons_better} seasons · fairness ${e.result.fairness_passed?"pass":"FAIL: "+e.result.fairness_failures.join("; ")}</pre></div>`;
+    case "rejected": return `<div class="ev rejected"><div class="k">guardrail: rule rejected</div><pre>${esc(JSON.stringify(e.rule))}\n${esc(e.error)}</pre></div>`;
+    case "duplicate": return `<div class="ev"><div class="k">memory: duplicate of #${e.of}, no budget used</div><pre>${esc(JSON.stringify(e.rule))}</pre></div>`;
+    case "diagnose": {const top=(e.rows||[]).filter(r=>r.rule_miss_pp!=null).sort((a,b)=>Math.abs(b.rule_miss_pp)-Math.abs(a.rule_miss_pp)).slice(0,4);return `<div class="ev diagnose"><div class="k">diagnose</div><pre>${esc(JSON.stringify(e.rule))}\nbiggest misses: ${top.map(r=>`${r.dim} ${r.bucket}: ${r.rule_miss_pp>0?"+":""}${r.rule_miss_pp}pp`).join(" · ")}</pre></div>`;}
+    case "submit": return e.problems&&e.problems.length?`<div class="ev submitbad"><div class="k">guardrail: report sent back</div><pre>${esc(e.problems.join("\n"))}</pre></div>`:`<div class="ev experiment"><div class="k">final report accepted · experiment ${e.experiment_id}</div></div>`;
+    case "end": return `<div class="ev"><div class="k">run ended</div><p>${esc(e.reason)} · $${e.usd}</p></div>`;
+  }
+}
+</script>
+</body>
+</html>

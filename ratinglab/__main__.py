@@ -3,7 +3,7 @@
   python -m ratinglab run       --experiments 12 --diagnoses 5 --max-usd 5   # live agent (asks before spending)
   python -m ratinglab baseline  --run runs/<id>                               # random search, same budget
   python -m ratinglab holdout   --run runs/<id>                               # ONE-SHOT scoring on hidden seasons
-  python -m ratinglab publish   --run runs/<id>                               # aggregates -> site/data/ for the live page
+  python -m ratinglab publish   --run runs/<id>                               # aggregates -> docs/data/ for the live page
   python -m ratinglab score     '{"divisor": 490}'                            # score one rule by hand
 """
 import argparse
@@ -26,15 +26,20 @@ def _env():
 
 def cmd_run(a):
     from .agent import Lab
-    if not os.environ.get("ANTHROPIC_API_KEY"):
-        sys.exit("ANTHROPIC_API_KEY is not set. Put it in .env (see .env.example).")
+    client = None
+    if a.backend == "claude-code":
+        from .cc_backend import ClaudeCodeClient
+        client = ClaudeCodeClient()
+        print("Backend: local Claude Code CLI (claude -p, built-in tools disabled), billed to your Claude plan.")
+    elif not os.environ.get("ANTHROPIC_API_KEY"):
+        sys.exit("ANTHROPIC_API_KEY is not set. Put it in .env (see .env.example), or use --backend claude-code.")
     print(f"This run calls Claude Opus 5.5 and spends real money: at most ${a.max_usd:.2f} "
           f"({a.experiments} experiments, {a.diagnoses} diagnoses). Stop it any time with Ctrl-C "
           f"or by creating a STOP file in the run folder.")
     if not a.yes and input("Proceed? [y/N] ").strip().lower() != "y":
         sys.exit("Cancelled. Nothing was spent.")
     run_dir = a.run or os.path.join(HERE, "runs", time.strftime("run-%Y%m%d-%H%M%S"))
-    lab = Lab(run_dir, experiments=a.experiments, diagnoses=a.diagnoses, max_usd=a.max_usd)
+    lab = Lab(run_dir, experiments=a.experiments, diagnoses=a.diagnoses, max_usd=a.max_usd, client=client)
     try:
         out = lab.run()
     except KeyboardInterrupt:
@@ -83,7 +88,7 @@ def cmd_holdout(a):
 
 
 def cmd_publish(a):
-    """Copy the run's aggregate results (no game-level data) into site/data/ for the static page."""
+    """Copy the run's aggregate results (no game-level data) into docs/data/ for the static page."""
     run = os.path.abspath(a.run)
     name = os.path.basename(run)
     bundle = {"run": name}
@@ -96,7 +101,7 @@ def cmd_publish(a):
         bundle["notebook"] = [json.loads(x) for x in f if x.strip()]
     with open(os.path.join(run, "events.jsonl")) as f:
         bundle["events"] = [json.loads(x) for x in f if x.strip()]
-    dest = os.path.join(HERE, "site", "data")
+    dest = os.path.join(HERE, "docs", "data")
     os.makedirs(dest, exist_ok=True)
     with open(os.path.join(dest, "run.json"), "w") as f:
         json.dump(bundle, f)
@@ -123,6 +128,7 @@ def main():
     r.add_argument("--max-usd", type=float, default=5.0)
     r.add_argument("--run")
     r.add_argument("--yes", action="store_true", help="skip the spending confirmation")
+    r.add_argument("--backend", choices=["api", "claude-code"], default="api")
     b = sub.add_parser("baseline")
     b.add_argument("--run", required=True)
     b.add_argument("--n", type=int)
