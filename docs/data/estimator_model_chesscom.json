@@ -1,6 +1,6 @@
 {
  "generated": "2026-12-02",
- "n_players_with_fide": 440,
+ "n_players_with_fide": 488,
  "games_edges": [
   100,
   500
@@ -20,176 +20,176 @@
  "site": "chesscom",
  "perfs": {
   "rapid": {
-   "a": 666.669,
-   "b": 0.7128,
+   "a": 632.803,
+   "b": 0.7234,
    "intervals": [
     {
-     "lo": -181,
-     "hi": 232,
-     "n_train": 94,
+     "lo": -175,
+     "hi": 227,
+     "n_train": 91,
      "pooled": false
     },
     {
-     "lo": -235,
-     "hi": 162,
-     "n_train": 61,
+     "lo": -187,
+     "hi": 189,
+     "n_train": 71,
      "pooled": false
     },
     {
-     "lo": -215,
-     "hi": 188,
-     "n_train": 17,
-     "pooled": true
+     "lo": -424,
+     "hi": 88,
+     "n_train": 40,
+     "pooled": false
     }
    ],
-   "n_pairs": 230,
-   "n_train": 172,
-   "n_train_after_trim": 169,
-   "n_test": 58,
-   "test_mae": 137,
-   "baseline_mae_identity": 163,
-   "test_coverage_80": 0.793,
-   "median_interval_width": 403,
+   "n_pairs": 270,
+   "n_train": 202,
+   "n_train_after_trim": 196,
+   "n_test": 68,
+   "test_mae": 160,
+   "baseline_mae_identity": 194,
+   "test_coverage_80": 0.735,
+   "median_interval_width": 402,
    "by_band": [
     {
      "band": "1000-1399",
-     "n_test": 3,
-     "mae": 206,
-     "mean_signed": 206
+     "n_test": 6,
+     "mae": 97,
+     "mean_signed": 97
     },
     {
      "band": "1400-1799",
-     "n_test": 5,
-     "mae": 209,
-     "mean_signed": 172
+     "n_test": 7,
+     "mae": 255,
+     "mean_signed": 236
     },
     {
      "band": "1800-2199",
-     "n_test": 5,
-     "mae": 160,
-     "mean_signed": 160
+     "n_test": 13,
+     "mae": 197,
+     "mean_signed": 145
     },
     {
      "band": "2200-2899",
-     "n_test": 45,
-     "mae": 121,
-     "mean_signed": -37
+     "n_test": 42,
+     "mae": 141,
+     "mean_signed": -67
     }
    ]
   },
   "blitz": {
-   "a": 1057.323,
-   "b": 0.4912,
+   "a": 1063.185,
+   "b": 0.4894,
    "intervals": [
     {
-     "lo": -208,
-     "hi": 186,
-     "n_train": 15,
+     "lo": -232,
+     "hi": 185,
+     "n_train": 23,
      "pooled": true
     },
     {
-     "lo": -144,
-     "hi": 222,
-     "n_train": 47,
+     "lo": -236,
+     "hi": 216,
+     "n_train": 52,
      "pooled": false
     },
     {
-     "lo": -204,
-     "hi": 170,
-     "n_train": 232,
+     "lo": -227,
+     "hi": 162,
+     "n_train": 249,
      "pooled": false
     }
    ],
-   "n_pairs": 393,
-   "n_train": 294,
-   "n_train_after_trim": 288,
-   "n_test": 99,
-   "test_mae": 136,
-   "baseline_mae_identity": 327,
-   "test_coverage_80": 0.727,
-   "median_interval_width": 374,
+   "n_pairs": 433,
+   "n_train": 324,
+   "n_train_after_trim": 316,
+   "n_test": 109,
+   "test_mae": 139,
+   "baseline_mae_identity": 324,
+   "test_coverage_80": 0.743,
+   "median_interval_width": 389,
    "by_band": [
     {
      "band": "1000-1399",
-     "n_test": 2,
-     "mae": 476,
-     "mean_signed": 476
+     "n_test": 4,
+     "mae": 458,
+     "mean_signed": 458
     },
     {
      "band": "1400-1799",
-     "n_test": 0,
-     "mae": null,
-     "mean_signed": null
+     "n_test": 3,
+     "mae": 246,
+     "mean_signed": 246
     },
     {
      "band": "1800-2199",
-     "n_test": 24,
-     "mae": 194,
-     "mean_signed": 168
+     "n_test": 28,
+     "mae": 180,
+     "mean_signed": 161
     },
     {
      "band": "2200-2899",
-     "n_test": 73,
-     "mae": 108,
-     "mean_signed": -46
+     "n_test": 74,
+     "mae": 102,
+     "mean_signed": -33
     }
    ]
   },
   "daily": {
-   "a": 1018.119,
-   "b": 0.6031,
+   "a": 1006.533,
+   "b": 0.575,
    "intervals": [
     {
-     "lo": -524,
-     "hi": 492,
-     "n_train": 27,
-     "pooled": true
+     "lo": -156,
+     "hi": 622,
+     "n_train": 31,
+     "pooled": false
     },
     {
-     "lo": -524,
-     "hi": 492,
-     "n_train": 20,
-     "pooled": true
+     "lo": -473,
+     "hi": 317,
+     "n_train": 33,
+     "pooled": false
     },
     {
-     "lo": -524,
-     "hi": 492,
-     "n_train": 22,
-     "pooled": true
+     "lo": -467,
+     "hi": 187,
+     "n_train": 35,
+     "pooled": false
     }
    ],
-   "n_pairs": 92,
-   "n_train": 69,
-   "n_train_after_trim": 69,
-   "n_test": 23,
-   "test_mae": 242,
-   "baseline_mae_identity": 465,
-   "test_coverage_80": 0.87,
-   "median_interval_width": 1016,
+   "n_pairs": 133,
+   "n_train": 99,
+   "n_train_after_trim": 99,
+   "n_test": 34,
+   "test_mae": 297,
+   "baseline_mae_identity": 376,
+   "test_coverage_80": 0.706,
+   "median_interval_width": 778,
    "by_band": [
     {
      "band": "1000-1399",
-     "n_test": 3,
-     "mae": 398,
-     "mean_signed": 398
+     "n_test": 5,
+     "mae": 460,
+     "mean_signed": 460
     },
     {
      "band": "1400-1799",
-     "n_test": 2,
-     "mae": 342,
-     "mean_signed": 342
+     "n_test": 8,
+     "mae": 299,
+     "mean_signed": 257
     },
     {
      "band": "1800-2199",
-     "n_test": 7,
-     "mae": 128,
-     "mean_signed": -87
+     "n_test": 10,
+     "mae": 146,
+     "mean_signed": 40
     },
     {
      "band": "2200-2899",
      "n_test": 11,
-     "mae": 253,
-     "mean_signed": -225
+     "mae": 357,
+     "mean_signed": -357
     }
    ]
   }

@@ -56,6 +56,17 @@ def main(max_players=6000):
     CACHE.mkdir(parents=True, exist_ok=True)
     with httpx.Client(http2=False) as c:
         ids = IDS.read_text().split() if IDS.exists() else gather(c)
+        clubs = next((a.split("=", 1)[1].split(",") for a in sys.argv if a.startswith("--clubs=")), None)
+        if clubs:
+            # Club members are mostly club-level players, which fills the sub-1800 range.
+            # Interleave clubs so no single club dominates the sample.
+            lists = []
+            for club in clubs:
+                r = get(c, f"{API}/club/{club}/members")
+                if r is not None and r.status_code == 200:
+                    lists.append([m["username"].lower() for k in ("weekly", "monthly", "all_time") for m in r.json().get(k, [])])
+            ids = [u for row in __import__("itertools").zip_longest(*lists) for u in row if u]
+            ids = list(dict.fromkeys(ids))
         if "--titled-first" in sys.argv:
             # Titled players list a FIDE rating far more often, so fetch them first.
             titled = []
