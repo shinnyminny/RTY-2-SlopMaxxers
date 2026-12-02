@@ -54,13 +54,14 @@ This run is shown and replayed on the live page: 11 experiments, about $0.20 at 
 
 In a 54-rule sweep (the "try a rule" panel on the live page), the six most accurate rules all used return-from-break penalties, and **all six failed the fairness gate**.
 
-## Add-on: estimate your FIDE rating from Lichess (exploratory)
+## Add-on: estimate your FIDE rating from Lichess or Chess.com (exploratory)
 
-https://rating-lab-slopmaxxers.vercel.app/estimator.html. Type your **own** Lichess username. Your browser fetches your public ratings from Lichess and applies a small model; nothing is stored, and there's no backend.
+https://rating-lab-slopmaxxers.vercel.app/estimator.html. Pick Lichess or Chess.com and type your **own** username. Your browser fetches your public ratings from that site and applies a small model; nothing is stored, and there's no backend. Each site has its own model, because their rating scales differ.
 
-- **Data:** 997 Lichess players who self-report a FIDE rating on their public profile, collected through the public Lichess API at polite rate limits. Only aggregate model numbers are in the repo; no usernames or per-person rows.
-- **Model:** a simple per-time-control fit with 80% prediction ranges. Error on held-out players: blitz 214 points (vs 293 for "assume FIDE = Lichess"), rapid 246 (vs 369), classical 195 (vs 274). **Known bias:** the straight line under-estimates strong players (the 2200+ band is off by several hundred points), and the page's error-by-band table shows this. Treat the result as a rough range below about 2200.
-- **Fairness and honesty:** inputs are only rating, time control and games played, never country, title, age or name (enforced by `tests/test_estimator.py`). Error is reported by rating band. The data is self-reported, unverified and from a self-selected sample, and the result is an estimate, not an official rating.
+- **Lichess model:** 1595 Lichess players who self-report a FIDE rating on their public profile, collected through the public Lichess API at polite rate limits. A simple per-time-control fit with 80% prediction ranges. Error on held-out players: blitz 236 points (vs 338 for "assume FIDE = Lichess", 1041 players), rapid 249 points (vs 381 for "assume FIDE = Lichess", 856 players), classical 226 points (vs 314 for "assume FIDE = Lichess", 246 players).
+- **Chess.com model:** collection from the public Published-Data API started late in the build; only 28 players with a usable self-reported FIDE rating so far, too few to fit, so the page says so instead of estimating.
+- **Known bias:** the straight line under-estimates strong players (the 2200+ band is off by several hundred points), and the page's error-by-band table shows this. Treat the result as a rough range below about 2200.
+- **Fairness and honesty:** inputs are only rating, time control and games played, never country, title, age or name (enforced by `tests/test_estimator.py`). Error is reported by rating band. The data is self-reported, unverified and from a self-selected sample, and the result is an estimate, not an official rating. Only aggregate model numbers are in the repo; no usernames or per-person rows.
 
 ## How the harness works
 
