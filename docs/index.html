@@ -5,9 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Rating Lab</title>
 <meta name="description" content="An AI research agent that searches for fairer, more accurate chess rating rules, tested on 1.5M real games. roadtoycmu">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f7f6f2;--card:#fff;--ink:#1d1d1b;--muted:#6b6a65;--line:#e3e1da;--accent:#2f5d50;--good:#2f7d4f;--bad:#b3452f;--warn:#a87412;--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--s1:#2a78d6;--s2:#eb6834;--grid:#e3e1da;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#141513;--card:#1d1f1c;--ink:#ecebe6;--muted:#a3a29b;--line:#30322e;--accent:#8fc4b2;--good:#7cc79a;--bad:#ec8b74;--warn:#e2b65a;--s1:#3987e5;--s2:#d95926;--grid:#30322e;color-scheme:dark}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141513;--card:#1d1f1c;--ink:#ecebe6;--muted:#a3a29b;--line:#30322e;--accent:#8fc4b2;--good:#7cc79a;--bad:#ec8b74;--warn:#e2b65a;--s1:#3987e5;--s2:#d95926;--grid:#30322e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141513;--card:#1d1f1c;--ink:#ecebe6;--muted:#a3a29b;--line:#30322e;--accent:#8fc4b2;--good:#7cc79a;--bad:#ec8b74;--warn:#e2b65a;--s1:#3987e5;--s2:#d95926;--grid:#30322e;color-scheme:dark}
+#theme{position:absolute;top:12px;left:16px;z-index:10;width:28px;height:28px;padding:0;font-size:14px;line-height:1;border-radius:50%}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;padding:0 16px}
 main{max-width:1000px;margin:0 auto;padding-block:40px 80px}
@@ -49,18 +54,40 @@ a{color:var(--accent)}
 .catch .card b{display:block;margin-bottom:4px}
 .catch pre{white-space:pre-wrap;word-break:break-word;font:12.5px/1.4 var(--mono);margin:6px 0 0;color:var(--muted)}
 footer{margin-top:60px;color:var(--muted);font-size:.85rem}
+main>.kicker:first-child{display:block;margin-top:clamp(24px,6vh,72px)}
+main>h1{font-family:Anton,"Mango Grotesque",Impact,"Arial Narrow",sans-serif;font-weight:400;text-transform:uppercase;font-size:clamp(4.5rem,17vw,12rem);line-height:.86;letter-spacing:-.01em;margin:.12em 0 .22em}
+main>h1+.lede{font-size:clamp(1.15rem,2.2vw,1.4rem);line-height:1.45;color:var(--ink);max-width:30em;margin:0 0 24px}
+.est{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin:0 0 clamp(40px,8vh,88px)}
+.est-btn{display:inline-flex;align-items:center;gap:10px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;padding:14px 22px;border-radius:99px;transition:transform .15s,background .15s}
+.est-btn:hover{background:var(--accent);transform:translateY(-1px)}
+.est-btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.est .note{max-width:34em;font-size:.85rem}
 </style>
 </head>
 <body>
+<button id="theme" type="button" aria-label="Switch colour theme"></button>
+<script>
+(() => {
+  const root = document.documentElement, btn = document.getElementById("theme");
+  const mq = matchMedia("(prefers-color-scheme: dark)"), sys = () => mq.matches ? "dark" : "light";
+  let picked = false;
+  const apply = t => { root.dataset.theme = t; btn.textContent = t === "dark" ? "☀" : "☾"; btn.title = btn.ariaLabel = t === "dark" ? "Switch to light mode" : "Switch to dark mode"; };
+  apply(sys());
+  mq.addEventListener("change", () => { if (!picked) apply(sys()); });
+  btn.onclick = () => { picked = true; apply(root.dataset.theme === "dark" ? "light" : "dark"); };
+})();
+</script>
 <main>
 <div class="kicker">RTY Buildathon #2 · Track 02 Research · roadtoycmu</div>
 <h1>Rating Lab</h1>
 <p class="lede">An AI research agent that looks for a better chess rating rule, tests every idea on 1.5 million real games, and is not allowed to treat players differently by age, sex or nationality.</p>
 
+<div class="est">
+<a class="est-btn" href="estimator.html">Estimate your FIDE rating <span aria-hidden="true">→</span></a>
+<span class="note">From your Lichess or Chess.com username. Exploratory: self-reported training data, wide ranges. Chess.com is still collecting data, so it may not give an estimate yet.</span>
+</div>
+
 <div class="grid" id="stats"></div>
-<a class="card" href="estimator.html" style="display:block;margin-top:14px;text-decoration:none;color:inherit;border-color:var(--accent)">
-<span class="kicker">Add-on · exploratory</span><br><b style="font-size:1.1rem">Play online? Estimate your FIDE rating range from your Lichess account →</b>
-<span class="note" style="display:block">A small model trained on players who list both ratings. Self-reported data, wide ranges, ratings-only inputs.</span></a>
 
 <h2>Why this needs an agent</h2>
 <div class="card">
