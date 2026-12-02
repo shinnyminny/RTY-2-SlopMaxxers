@@ -2,7 +2,7 @@
 
 `roadtoycmu`
 
-**Live link:** https://shinnyminny.github.io/RTY-2-SlopMaxxers/ (results page with a replay of a recorded agent run)
+**Live link:** https://rating-lab-slopmaxxers.vercel.app/ (results, try-a-rule sliders, and a replay of the recorded agent run)
 **Demo video:** _to be added before 7:00 PM_
 **Track:** 02 Research
 **Team:** SlopMaxxer's · Aditya Sharma, Ayush Kakkar
