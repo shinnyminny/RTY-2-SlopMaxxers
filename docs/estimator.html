@@ -61,12 +61,13 @@ main>h1+.lede{font-size:clamp(1.1rem,2vw,1.3rem);line-height:1.45;color:var(--in
 <input id="u" placeholder="your username" autocomplete="off" spellcheck="false" aria-label="Username" maxlength="30">
 <button type="submit">Estimate</button>
 </form>
-<p class="note">Nothing is stored or sent anywhere except the one request from your browser to lichess.org or api.chess.com. Only your ratings and game counts are used: never your country, flag, title, name or age.</p>
+<p class="note">Nothing is stored or sent anywhere except the one request from your browser to lichess.org or api.chess.com. Only your ratings and game counts are used.</p>
 <div id="out" hidden></div>
 </div>
 
 <h2>What this is (and is not)</h2>
 <ul class="caveats">
+<li><b>Age, sex and nationality matter, and that is why we leave them out.</b> Juniors, for example, often improve faster than their rating shows. But an estimate that changed with your age, sex or country would treat you differently because of who you are, so this one is built only from your results: your ratings and how many games you have played.</li>
 <li><b>Self-reported, unverified ground truth.</b> The FIDE numbers we learned from are what players typed into their Lichess profile or Chess.com stats. Some are out of date, rounded or wrong.</li>
 <li><b>A biased sample.</b> Only players who chose to list a FIDE rating are in it; they are not typical Lichess users. The model may be off for you.</li>
 <li><b>A range, on purpose.</b> The range aims to be an 80% prediction interval. How often it actually contained the real value on held-out players is in the “80% range hit rate” column below.</li>
