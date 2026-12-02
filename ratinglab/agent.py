@@ -205,10 +205,19 @@ class Lab:
         self.client = self.client or anthropic.Anthropic()
         tools = {"read_notebook": self.t_read_notebook, "diagnose": self.t_diagnose,
                  "run_experiment": self.t_run_experiment, "submit_final": self.t_submit_final}
-        messages = [{"role": "user", "content":
-                     f"Start a research run. {self.budget.status()} Begin by reading the notebook."}]
+        # resume: the notebook is durable memory, so a crashed or stopped run picks up where it left off
+        done = sum(1 for e in self.nb.entries if e.get("status") == "ok")
+        self.budget.used_exp = min(done, self.budget.experiments)
+        if done:
+            opening = (f"Resuming a research run after an interruption: {done} experiments are already in the "
+                       f"notebook. {self.budget.status()} Read the notebook first and build on it.")
+            self.nb.log("resume", experiments_done=done)
+        else:
+            opening = f"Start a research run. {self.budget.status()} Begin by reading the notebook."
+        messages = [{"role": "user", "content": opening}]
         self.nb.log("start", model=self.model, budget=self.budget.status())
         stop_reason = "turn limit"
+        failures = 0
         for turn in range(max_turns):
             if os.path.exists(self.stop_file):
                 stop_reason = "stopped by a human (STOP file)"
@@ -216,7 +225,18 @@ class Lab:
             if self.budget.usd >= self.budget.max_usd:
                 stop_reason = f"dollar cap reached (${self.budget.usd:.2f})"
                 break
-            resp = self._call(messages)
+            try:
+                resp = self._call(messages)
+                failures = 0
+            except (RuntimeError, anthropic.APIConnectionError, anthropic.APIStatusError) as e:
+                failures += 1
+                self.nb.log("model_error", error=str(e)[:300])
+                self.log(f"[harness] model API error ({failures}/3): {str(e)[:200]}")
+                if failures >= 3:
+                    stop_reason = "model API kept failing; notebook saved, rerun with --run to resume"
+                    break
+                time.sleep(10)
+                continue
             if resp.stop_reason == "refusal":
                 stop_reason = "model declined"
                 self.nb.log("refusal", details=str(getattr(resp, "stop_details", "")))

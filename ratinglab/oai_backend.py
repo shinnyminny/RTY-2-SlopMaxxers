@@ -105,6 +105,10 @@ class OpenAICompatClient:
     def _post(self, body):
         for attempt in range(10):
             r = self.http.post(f"{self.base}/chat/completions", json=body)
+            if r.status_code == 400 and "tool_use_failed" in r.text:
+                # the model emitted a malformed tool call; ask again (sampling differs each time)
+                time.sleep(2)
+                continue
             if r.status_code == 429 or r.status_code >= 500:
                 wait = float(r.headers.get("retry-after", 2 ** attempt))
                 time.sleep(min(wait, 30))

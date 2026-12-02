@@ -23,6 +23,23 @@ Rating bodies change rules rarely, and mostly on intuition. The best published f
 
 **Our question:** can a rule that only looks at *results, rating level and time away* fix the same problems? Answering it takes many cycles of diagnosing errors, forming a hypothesis, testing it on real data and checking fairness. That is open-ended research, so it needs an agent rather than a single prompt. It also needs a harness strict enough that the agent can't fool itself or us.
 
+## Result of the recorded run
+
+Model: `openai/gpt-oss-120b` on Groq, through the same harness. 11 experiments, 5 diagnoses, about $0.20 at a deliberately high assumed price. The run crashed twice on Groq's free-tier limits and resumed from its notebook.
+
+The agent searched on 2015-16 to 2022-23. The harness then scored each pick **once** on the hidden seasons 2023-24 to 2025-26:
+
+| Rule | Brier vs FIDE (hidden) | Seasons better | Fairness |
+|---|---|---|---|
+| FIDE rules (control) | 0.000% | – | pass |
+| Table only, divisor 490 (age-blind part of the original research) | −0.997% | 3/3 | pass |
+| **Agent pick**: divisor 500, K floor 30 below 1500, form-based K boost | **−1.023%** | 3/3 | pass |
+| Random search pick (same 12-experiment budget) | −1.169% | 3/3 | pass |
+
+**What this shows, honestly.** The agent found an age-blind rule that beats FIDE's rules and the table-only fix on seasons it never saw, without making any age, sex or federation group's calibration worse. It did **not** beat random search in this run, and one run with one random seed can't tell which is better in general. We report the result as it came out. The fairness gate earned its place: in a 54-rule sweep, the six most accurate rules all used return-from-break penalties and **all failed the gate**, because they miscalibrate Chinese and Indian players.
+
+**Known limit we found.** The claim checker guarantees that every number in the agent's report is real, but not that it's interpreted correctly. This run's report says "percentage points" where it means percent, and it calls the under-1800 band over-rated when the +2.11 figure means under-rated. Checking sign and units is the next guardrail to add.
+
 ## How the harness works
 
 ```

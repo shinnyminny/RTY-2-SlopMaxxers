@@ -86,6 +86,8 @@ footer{margin-top:60px;color:var(--muted);font-size:.85rem}
 <p class="note">Scored once, after the agent finished, on 2023-24 to 2025-26. Negative Brier change means more accurate than FIDE.</p>
 <div class="card scroll" id="leader"><p class="note">No run published yet.</p></div>
 
+<div class="card" id="verdict" style="margin-top:12px" hidden></div>
+
 <h2>The agent's final report</h2>
 <div id="report"><p class="note">No run published yet.</p></div>
 
@@ -109,7 +111,7 @@ footer{margin-top:60px;color:var(--muted);font-size:.85rem}
 </div>
 
 <footer>
-Built at RTY Buildathon #2 (2 Dec 2026) by team SlopMaxxer's: Aditya Sharma and Ayush Kakkar. The agent runs on Claude Opus 5.5 via the Anthropic API. The research method and data come from <a href="https://github.com/nipuncanyou/fide-rating-research">Nipun Anand's fide-rating-research</a>, used with his permission. The game data (The Week in Chess) is not published here; this page shows aggregate results only. Nothing here is endorsed by FIDE. Code: <a href="https://github.com/shinnyminny/RTY-2-SlopMaxxers">github.com/shinnyminny/RTY-2-SlopMaxxers</a>.
+Built at RTY Buildathon #2 (2 Dec 2026) by team SlopMaxxer's: Aditya Sharma and Ayush Kakkar. The harness is model-agnostic (Anthropic API, Groq/OpenAI-compatible APIs, or the Claude Code CLI); the recorded run on this page used <b id="modelname">–</b>. The research method and data come from <a href="https://github.com/nipuncanyou/fide-rating-research">Nipun Anand's fide-rating-research</a>, used with his permission. The game data (The Week in Chess) is not published here; this page shows aggregate results only. Nothing here is endorsed by FIDE. Code: <a href="https://github.com/shinnyminny/RTY-2-SlopMaxxers">github.com/shinnyminny/RTY-2-SlopMaxxers</a>.
 </footer>
 </main>
 <script>
@@ -141,13 +143,14 @@ function render(d){
   const fin=d.final||{}, h=d.holdout||[];
   const agentH=h.find(e=>e.who==="agent");
   const ev=d.events||[];
+  const st=ev.find(e=>e.kind==="start"); if(st) $("#modelname").textContent=st.model;
   const bounced=ev.filter(e=>e.kind==="submit"&&e.problems&&e.problems.length).length;
   $("#stats").innerHTML=[
     [agentH?pct(agentH.holdout.brier_vs_fide_pct):"–","Agent pick vs FIDE on hidden seasons (Brier)"],
     [ok.length,"experiments on 1.5M games"],
     [rej.length+ok.filter(e=>!e.result.fairness.passed).length,"rules blocked by guardrails"],
     [bounced,"reports sent back for invented numbers"],
-    [fin.usd!=null?"$"+fin.usd.toFixed(2):"–","API cost of the run"]
+    [fin.usd!=null?"$"+fin.usd.toFixed(2):"–","estimated model cost (upper bound)"]
   ].map(([b,s])=>`<div class="card stat"><b>${b}</b><span>${s}</span></div>`).join("");
   if(h.length){
     $("#leader").innerHTML=`<table><tr><th>Rule</th><th>Who</th><th>Brier vs FIDE</th><th>Seasons better</th><th>Fairness</th></tr>`+
@@ -157,6 +160,16 @@ function render(d){
       $("#fair").innerHTML=`<p class="note">Agent pick on the hidden seasons: calibration error per group (mean score minus expected, percentage points; closer to 0 is fairer).</p><table><tr><th>Attribute</th><th>Group</th><th>Player-games</th><th>FIDE</th><th>Agent rule</th><th>Change in |error|</th></tr>`+
       rows.map(g=>`<tr><td>${esc(g.attribute)}</td><td>${esc(g.group)}</td><td class="num">${g.player_games.toLocaleString()}</td><td class="num">${g.fide_error_pp.toFixed(2)}</td><td class="num">${g.rule_error_pp.toFixed(2)}</td><td class="num ${cls(g.change_pp)}">${g.change_pp>0?"+":""}${g.change_pp.toFixed(2)}</td></tr>`).join("")+`</table>`;
     }
+  }
+  if(h.length&&agentH){
+    const by=w=>h.find(e=>e.who===w);
+    const a=agentH.holdout.brier_vs_fide_pct, rnd=by("random search"), tb=h.find(e=>e.who.startsWith("human"));
+    const parts=[];
+    parts.push(`The agent's rule ${a<0?"beat":"did not beat"} FIDE on the hidden seasons (${pct(a)}) and passed the fairness gate there.`);
+    if(tb) parts.push(`It ${a<tb.holdout.brier_vs_fide_pct?"edged":"did not beat"} the table-only human fix (${pct(tb.holdout.brier_vs_fide_pct)}).`);
+    if(rnd) parts.push(a<rnd.holdout.brier_vs_fide_pct?`It also beat random search with the same budget (${pct(rnd.holdout.brier_vs_fide_pct)}).`:`It did <b>not</b> beat random search with the same budget (${pct(rnd.holdout.brier_vs_fide_pct)}) in this run. One run and one random seed are not enough to say which is better in general; we show the result as it came out.`);
+    parts.push(`Known limit: the claim checker verifies every number in the report is real, not how it is interpreted. In this run's report "percentage points" should read "percent", and the <1800 band (+2.11) is <i>under</i>-rated, not over-rated.`);
+    $("#verdict").innerHTML=`<b>What this run shows</b><p style="margin:.4em 0 0">${parts.join(" ")}</p>`; $("#verdict").hidden=false;
   }
   if(fin.final){
     $("#report").innerHTML=`<blockquote>${esc(fin.final.report)}</blockquote><p class="note">Recommended rule: ${rule(fin.final.rule)} · stopped because: ${esc(fin.reason)}</p>`;
