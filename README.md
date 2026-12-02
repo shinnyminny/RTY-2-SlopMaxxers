@@ -70,16 +70,18 @@ The game data is private (see Credits), so judges should use the **live link**. 
 
 ```bash
 git clone https://github.com/shinnyminny/RTY-2-SlopMaxxers && cd RTY-2-SlopMaxxers
-uv venv -p 3.12 .venv && uv pip install -p .venv anthropic pytest python-dotenv
+uv venv -p 3.12 .venv && uv pip install -p .venv -r requirements.txt
 cp .env.example .env        # set ANTHROPIC_API_KEY and FIDE_RESEARCH_DIR
-.venv/bin/python -m pytest -q                                   # 21 tests (real-data bias tests skip without data)
+.venv/bin/python -m pytest -q                                   # 22 tests (real-data bias tests skip without data)
 .venv/bin/python -m ratinglab run --experiments 12 --max-usd 5  # asks before spending
 .venv/bin/python -m ratinglab baseline --run runs/<run-id>      # random search, same budget
 .venv/bin/python -m ratinglab holdout  --run runs/<run-id>      # one-shot holdout
 .venv/bin/python -m ratinglab publish  --run runs/<run-id>      # aggregates -> docs/ (live page)
 ```
 
-No API key? `--backend claude-code` runs the same harness through your local Claude Code login (`claude -p` with all built-in tools disabled).
+Other model transports (same harness, tools and guardrails; only the model call changes):
+- `--backend groq` uses any OpenAI-compatible API (Groq by default). Set `GROQ_API_KEY` and `OAI_MODEL` in `.env`; `python -m ratinglab models` lists the available models.
+- `--backend claude-code` uses your local Claude Code login (`claude -p` with all built-in tools disabled).
 
 ## What we used
 

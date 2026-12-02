@@ -68,7 +68,8 @@ TOOLS = [
 
 
 class Budget:
-    def __init__(self, experiments, diagnoses, max_usd):
+    def __init__(self, experiments, diagnoses, max_usd, price=None):
+        self.price = price or PRICE
         self.experiments, self.diagnoses, self.max_usd = experiments, diagnoses, max_usd
         self.used_exp = self.used_diag = 0
         self.usd = 0.0
@@ -80,7 +81,7 @@ class Budget:
              "cache_write": getattr(u, "cache_creation_input_tokens", 0) or 0}
         for k, v in t.items():
             self.tokens[k] += v
-            self.usd += v * PRICE[k] / 1e6
+            self.usd += v * self.price[k] / 1e6
 
     def status(self):
         return (f"Budget left: {self.experiments - self.used_exp} experiments, "
@@ -102,7 +103,8 @@ class Lab:
     def __init__(self, run_dir, experiments=12, diagnoses=5, max_usd=5.0, bench=None, client=None, log=print):
         self.nb = Notebook(run_dir)
         self.run_id = os.path.basename(run_dir.rstrip("/"))
-        self.budget = Budget(experiments, diagnoses, max_usd)
+        self.budget = Budget(experiments, diagnoses, max_usd, price=getattr(client, "price", None))
+        self.model = getattr(client, "model", None) or MODEL
         self.bench = bench or Bench()
         self.client = client
         self.log = log
@@ -178,6 +180,11 @@ class Lab:
 
     # ---------------- loop ----------------
     def _call(self, messages):
+        if hasattr(self.client, "price") or hasattr(self.client, "n"):  # non-Anthropic transports
+            resp = self.client.beta.messages.create(model=self.model, max_tokens=8000, system=SYSTEM,
+                                                    tools=TOOLS, messages=messages)
+            self.budget.add_usage(resp.usage)
+            return resp
         resp = self.client.beta.messages.create(
             model=MODEL, max_tokens=16000, system=SYSTEM, tools=TOOLS, messages=messages,
             thinking={"type": "adaptive", "display": "summarized"},
@@ -194,7 +201,7 @@ class Lab:
                  "run_experiment": self.t_run_experiment, "submit_final": self.t_submit_final}
         messages = [{"role": "user", "content":
                      f"Start a research run. {self.budget.status()} Begin by reading the notebook."}]
-        self.nb.log("start", model=MODEL, budget=self.budget.status())
+        self.nb.log("start", model=self.model, budget=self.budget.status())
         stop_reason = "turn limit"
         for turn in range(max_turns):
             if os.path.exists(self.stop_file):
@@ -242,5 +249,5 @@ class Lab:
             if self.budget.used_exp >= self.budget.experiments and not self.final:
                 messages[-1]["content"].append({"type": "text", "text": "Experiment budget used up. Call submit_final now."})
         self.nb.log("end", reason=stop_reason, usd=round(self.budget.usd, 3), tokens=self.budget.tokens)
-        return {"reason": stop_reason, "final": self.final, "usd": round(self.budget.usd, 3),
+        return {"reason": stop_reason, "model": self.model, "final": self.final, "usd": round(self.budget.usd, 3),
                 "tokens": self.budget.tokens, "experiments": self.budget.used_exp}

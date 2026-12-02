@@ -31,9 +31,15 @@ def cmd_run(a):
         from .cc_backend import ClaudeCodeClient
         client = ClaudeCodeClient()
         print("Backend: local Claude Code CLI (claude -p, built-in tools disabled), billed to your Claude plan.")
+    elif a.backend == "groq":
+        from .oai_backend import OpenAICompatClient
+        client = OpenAICompatClient()
+        print(f"Backend: {client.base} model {client.model} (dollar cap uses ${client.price['input']}/"
+              f"${client.price['output']} per M tokens; set OAI_PRICE_IN/OUT from the provider's price page).")
     elif not os.environ.get("ANTHROPIC_API_KEY"):
         sys.exit("ANTHROPIC_API_KEY is not set. Put it in .env (see .env.example), or use --backend claude-code.")
-    print(f"This run calls Claude Opus 5.5 and spends real money: at most ${a.max_usd:.2f} "
+    model_name = getattr(client, "model", None) or "Claude Opus 5.5"
+    print(f"This run calls {model_name} and may spend real money: at most ${a.max_usd:.2f} "
           f"({a.experiments} experiments, {a.diagnoses} diagnoses). Stop it any time with Ctrl-C "
           f"or by creating a STOP file in the run folder.")
     if not a.yes and input("Proceed? [y/N] ").strip().lower() != "y":
@@ -118,6 +124,11 @@ def cmd_score(a):
                      "fairness_failures": r["fairness"]["failures"]}, indent=1))
 
 
+def cmd_models(a):
+    from .oai_backend import list_models
+    print("\n".join(list_models()))
+
+
 def main():
     _env()
     p = argparse.ArgumentParser(prog="ratinglab")
@@ -128,7 +139,7 @@ def main():
     r.add_argument("--max-usd", type=float, default=5.0)
     r.add_argument("--run")
     r.add_argument("--yes", action="store_true", help="skip the spending confirmation")
-    r.add_argument("--backend", choices=["api", "claude-code"], default="api")
+    r.add_argument("--backend", choices=["api", "claude-code", "groq"], default="api")
     b = sub.add_parser("baseline")
     b.add_argument("--run", required=True)
     b.add_argument("--n", type=int)
@@ -140,9 +151,10 @@ def main():
     s = sub.add_parser("score")
     s.add_argument("rule")
     s.add_argument("--diagnose", action="store_true")
+    sub.add_parser("models", help="list models on the OpenAI-compatible endpoint (Groq by default)")
     a = p.parse_args()
     {"run": cmd_run, "baseline": cmd_baseline, "holdout": cmd_holdout, "publish": cmd_publish,
-     "score": cmd_score}[a.cmd](a)
+     "score": cmd_score, "models": cmd_models}[a.cmd](a)
 
 
 if __name__ == "__main__":

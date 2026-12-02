@@ -196,3 +196,34 @@ def test_claude_code_backend_parses_cli_output(monkeypatch):
     assert r.content[1].input["rule"] == {"divisor": 480}
     assert seen["cmd"][seen["cmd"].index("--tools") + 1] == ""          # built-in tools disabled
     assert "start" in seen["input"]
+
+
+def test_openai_compat_backend_round_trip(bench, tmp_path, monkeypatch):
+    """Groq/OpenAI-style transport: tool calls in, tool results back, same harness and guardrails."""
+    from ratinglab import oai_backend
+    monkeypatch.setenv("GROQ_API_KEY", "test")
+    monkeypatch.setenv("OAI_MODEL", "test-model")
+    monkeypatch.setattr("ratinglab.notebook.LESSONS", str(tmp_path / "lessons.md"))
+    replies = [
+        {"tool_calls": [{"id": "c1", "type": "function", "function": {"name": "run_experiment",
+          "arguments": json.dumps({"hypothesis": "wider table", "rule": {"divisor": 470}})}}]},
+        {"tool_calls": [{"id": "c2", "type": "function", "function": {"name": "submit_final",
+          "arguments": json.dumps({"experiment_id": 1, "report": "No improvement claims beyond experiment 1; unsure.",
+                                   "lessons": ["l"]})}}]},
+    ]
+    sent = []
+
+    def fake_post(self, body):
+        sent.append(body)
+        return {"choices": [{"message": {"content": "thinking aloud", **replies.pop(0)}, "finish_reason": "tool_calls"}],
+                "usage": {"prompt_tokens": 100, "completion_tokens": 20}, "model": "test-model"}
+
+    monkeypatch.setattr(oai_backend.OpenAICompatClient, "_post", fake_post)
+    client = oai_backend.OpenAICompatClient()
+    lab = Lab(str(tmp_path / "r"), experiments=2, diagnoses=1, max_usd=1, bench=bench, client=client, log=lambda *_: None)
+    out = lab.run()
+    assert out["model"] == "test-model" and lab.nb.entries[0]["rule"] == {"divisor": 470}
+    second = sent[1]["messages"]
+    assert second[-1]["role"] == "tool" and second[-1]["tool_call_id"] == "c1"     # result went back correctly
+    assert second[-2]["tool_calls"][0]["function"]["name"] == "run_experiment"
+    assert sent[0]["tools"][0]["function"]["name"] == "read_notebook"
