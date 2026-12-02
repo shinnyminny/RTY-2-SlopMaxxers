@@ -3,7 +3,7 @@
 `roadtoycmu`
 
 **Live link:** https://rating-lab-slopmaxxers.vercel.app/ (results, try-a-rule sliders, and a replay of the recorded agent run)
-**Demo video:** _to be added before 7:00 PM_
+**Demo video:** https://drive.google.com/file/d/1mN0SNQpg4UEuGTDuBLrfr4v-HD3Hqmqs/view?usp=sharing
 **Track:** 02 Research
 **Team:** SlopMaxxer's · Aditya Sharma, Ayush Kakkar
 
