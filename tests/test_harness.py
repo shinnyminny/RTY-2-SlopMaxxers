@@ -175,3 +175,24 @@ def test_agent_loop_end_to_end(bench, tmp_path, monkeypatch):
     assert submits[0]["problems"] and not submits[1]["problems"]             # invented number bounced, then fixed
     assert out["final"]["experiment_id"] == 2
     assert os.path.exists(tmp_path / "lessons.md")                            # memory written for next run
+
+
+def test_claude_code_backend_parses_cli_output(monkeypatch):
+    from ratinglab import cc_backend
+    from ratinglab.agent import SYSTEM, TOOLS
+    seen = {}
+
+    def fake_run(cmd, input, capture_output, text, timeout):
+        seen["cmd"], seen["input"] = cmd, input
+        out = {"is_error": False, "structured_output": {"say": "Testing the table.", "tool": "run_experiment",
+               "input": {"hypothesis": "h", "rule": {"divisor": 480}}}, "usage": {"input_tokens": 10, "output_tokens": 5}}
+        return NS(stdout=json.dumps(out), stderr="", returncode=0)
+
+    monkeypatch.setattr(cc_backend.subprocess, "run", fake_run)
+    c = cc_backend.ClaudeCodeClient()
+    r = c.beta.messages.create(model="m", system=SYSTEM, tools=TOOLS,
+                               messages=[{"role": "user", "content": "start"}])
+    assert r.stop_reason == "tool_use" and r.content[1].name == "run_experiment"
+    assert r.content[1].input["rule"] == {"divisor": 480}
+    assert seen["cmd"][seen["cmd"].index("--tools") + 1] == ""          # built-in tools disabled
+    assert "start" in seen["input"]

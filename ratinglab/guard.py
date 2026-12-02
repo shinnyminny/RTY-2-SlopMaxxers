@@ -47,7 +47,7 @@ def _matches(x, vals):
     return False
 
 
-def check_report(report, notebook, chosen_id):
+def check_report(report, notebook, chosen_id, extra_numbers=()):
     problems = []
     ids = {e["id"] for e in notebook}
     if chosen_id not in ids:
@@ -58,7 +58,7 @@ def check_report(report, notebook, chosen_id):
     for m in re.finditer(r"\b(?:experiment|exp|#)\s*(\d+)", report, flags=re.I):
         if int(m.group(1)) not in ids:
             problems.append(f"Report cites experiment {m.group(1)}, which doesn't exist.")
-    vals = allowed_numbers(notebook)
+    vals = allowed_numbers(notebook) | {round(abs(float(x)), 4) for x in extra_numbers}
     bad = []
     for m in NUM.finditer(report):
         tok = m.group(0)

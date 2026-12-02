@@ -72,7 +72,7 @@ The game data is private (see Credits), so judges should use the **live link**. 
 git clone https://github.com/shinnyminny/RTY-2-SlopMaxxers && cd RTY-2-SlopMaxxers
 uv venv -p 3.12 .venv && uv pip install -p .venv anthropic pytest python-dotenv
 cp .env.example .env        # set ANTHROPIC_API_KEY and FIDE_RESEARCH_DIR
-.venv/bin/python -m pytest -q                                   # 20 tests (real-data bias tests skip without data)
+.venv/bin/python -m pytest -q                                   # 21 tests (real-data bias tests skip without data)
 .venv/bin/python -m ratinglab run --experiments 12 --max-usd 5  # asks before spending
 .venv/bin/python -m ratinglab baseline --run runs/<run-id>      # random search, same budget
 .venv/bin/python -m ratinglab holdout  --run runs/<run-id>      # one-shot holdout

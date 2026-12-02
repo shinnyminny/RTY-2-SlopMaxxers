@@ -108,6 +108,7 @@ class Lab:
         self.log = log
         self.final = None
         self.stop_file = os.path.join(run_dir, "STOP")
+        self.seen_numbers = set()  # numbers the agent was shown by diagnose; quotable in the report
 
     # ---------------- tools ----------------
     def t_read_notebook(self, _):
@@ -127,6 +128,8 @@ class Lab:
         rows = [{"dim": r["dimension"], "bucket": r["bucket"], "n": r["player_games"],
                  "fide_miss_pp": r["fide_miss_pp"], "rule_miss_pp": r["rule_miss_pp"]} for r in res["diagnostics"]]
         self.nb.log("diagnose", rule=rule, rows=rows)
+        for r in rows:
+            self.seen_numbers.update(x for x in (r["n"], r["fide_miss_pp"], r["rule_miss_pp"]) if x is not None)
         return {"rule": rule, "misses": rows, "note": "positive = scored more than expected (underrated)",
                 "budget": self.budget.status()}
 
@@ -158,7 +161,7 @@ class Lab:
         report = str(inp.get("report", ""))
         lessons = [str(x) for x in inp.get("lessons", [])][:4]
         ok = [e for e in self.nb.entries if e["status"] == "ok"]
-        problems = guard.check_report(report, ok, eid)
+        problems = guard.check_report(report, ok, eid, self.seen_numbers)
         chosen = next((e for e in ok if e["id"] == eid), None)
         if chosen and not chosen["result"]["fairness"]["passed"]:
             problems.append(f"Experiment {eid} failed the fairness gate; it can't be recommended.")
