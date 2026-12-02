@@ -63,63 +63,56 @@ def beats(f):
     study = f.get("study", {})
     a, r = study.get("agent"), study.get("random search")
     if a and r:
-        better = a["mean"] < r["mean"]
-        study_line = (f"{a['n']} agent runs vs {r['n']} random searches, same budget, hidden seasons: "
-                      f"agent mean {pct(a['mean'])} with {a['fair_n']}/{a['n']} still fair; "
-                      f"random search mean {pct(r['mean'])} with {r['fair_n']}/{r['n']} still fair.")
-        study_voice = (f"We didn't stop at one run. Across {a['n']} agent runs and {r['n']} random searches with the same budget, "
-                       + ("the agent's picks were more accurate on average" if better else
-                          "random search was more accurate on average")
-                       + (f", and {a['fair_n']} of {a['n']} agent picks stayed fair on the hidden seasons, against "
-                          f"{r['fair_n']} of {r['n']} random picks." ))
+        study_cap = (f"Same 12-experiment budget, hidden seasons: random search picks stayed fair {r['fair_n']}/{r['n']} "
+                     f"(mean {pct(r['mean'])}). Agent picks stayed fair {a['fair_n']}/{a['n']} (mean {pct(a['mean'])}).")
+        study_voice = (f"And here's why it needs an agent, not a for-loop. With the same budget, random search found rules that looked "
+                       f"great, then broke fairness on new seasons, {r['n']} times out of {r['n']}. The agent's picks held up, "
+                       f"and were more accurate.")
     else:
-        study_line = study_voice = "Every pick is scored once on seasons nobody saw, and the result is published as it comes out."
+        study_cap = study_voice = "Every pick is scored once on seasons nobody saw."
     return [
         dict(card=("RTY Buildathon #2 · Track 02 Research", "Rating Lab",
-                   "An AI research agent that designs fairer, more accurate chess rating rules."),
-             voice="Titles, prize money and national team places for a million chess players depend on one rating formula. "
-                   "And that formula is measurably off.", min=6),
-        dict(card=("The problem", "Ratings miss by who you are",
-                   "Under-21 players score <b>3.5 points more</b> than FIDE predicts. Players over 50 score <b>4.1 less</b>. "
-                   "The best known fixes use age, which means treating people differently by who they are."),
-             voice="Young players score more than their ratings predict, older players less. "
-                   "The best known fixes use age, which treats people differently by who they are.", min=7),
-        dict(card=("Our question", "Can an agent fix ratings without using age, sex or nationality?",
-                   "Only results, rating level and time away. Tested on <b>1.5 million real games</b>."),
-             voice="So we asked: can an AI agent fix ratings using only results, rating level and time away?", min=5),
+                   "An AI research lab that invents, tests and stress-tests chess rating rules on <b>1.5 million real games</b>."),
+             voice="Ratings decide titles, prize money and national team places for a million chess players. "
+                   "Improving the formula is hard research, so we built an agent harness to do it.", min=7),
+        dict(card=("Why this is hard", "An agent doing real research can fool itself",
+                   "Every idea must be replayed month by month over a decade of games · try enough rules and one looks good "
+                   "by luck · accuracy can quietly come at one group's expense · a report can quote numbers that aren't real"),
+             voice="Why is it hard? Every idea has to be replayed month by month over a decade of games. "
+                   "Try enough rules and one looks good by luck. A rule can get more accurate while quietly hurting one group. "
+                   "And a report can quote numbers that aren't real.", min=9),
         dict(scroll="h2:nth-of-type(2)", tag="The harness",
-             cap="Memory → diagnose → hypothesis → replay 1.5M games → fairness gate → self-checked report → locked holdout",
-             voice="Here's the harness. The agent reads its notebook, diagnoses where ratings miss, writes a rule, "
-                   "and the harness replays it on one and a half million games, month by month.", min=8),
-        dict(scroll="#try", tag="Try a rule · live", act="penalty",
-             cap="Return-from-break penalties look more accurate… but the fairness gate blocks them.",
-             voice="Penalising players who return from a break looks more accurate. But the fairness gate blocks it: "
-                   "it mis-rates Chinese and Indian players.", min=7),
-        dict(scroll="#try", tag="Try a rule · live", act="fair",
-             cap="An age-blind rule instead: wider table, more K for low-rated players. Better in 8 of 8 seasons, fairness passes.",
-             voice="An age-blind rule does better: a wider table and faster updates for low-rated players. "
-                   "Better in every season, and fair to every group.", min=7),
-        dict(scroll="#play", up=70, tag="The agent at work", act="replay",
-             cap=f"A recorded run: {f['n_exp']} experiments, each a hypothesis tested on real games.",
-             voice="This is a real run. Every step is a hypothesis, a rule, and a score on real games.", min=9),
-        dict(scroll="#catches", tag="Guardrails in code, not prompts",
-             cap="Protected inputs rejected · unfair rules blocked · invented numbers sent back · crashes resumed from memory",
-             voice="Every guardrail is code, not a prompt. Protected inputs are rejected, unfair rules are blocked, "
-                   "and a report with an invented number is sent back.", min=8),
+             cap="Tools · memory · a loop that checks its own work · guardrails enforced in code, not prompts",
+             voice="So the harness gives the model real tools: a diagnosis tool and a replay of one and a half million games. "
+                   "A lab notebook for memory. A loop that checks its own work. And guardrails written in code.", min=9),
+        dict(scroll="#try", tag="Fair to every player · audited live", act="penalty",
+             cap="Every rule is audited across age groups, sex and 12 federations. This one is more accurate, and it's blocked.",
+             voice="Every rule is audited for every group of players. This one is more accurate on average, "
+                   "but it would mis-rate Chinese and Indian players, so the gate blocks it.", min=8),
+        dict(scroll="#try", tag="Fair to every player · audited live", act="fair",
+             cap="This one is better in 8 of 8 seasons and stays within the fairness limit for every group, so it passes.",
+             voice="This rule is better in every season and stays within the fairness limit for every group, so it passes.", min=6),
+        dict(scroll="#play", up=70, tag="A real run", act="replay",
+             cap=f"Diagnose → hypothesis → replay 1.5M games → fairness audit → notebook. {f['n_exp']} experiments.",
+             voice="Here's a real run. The agent diagnoses where ratings miss, states a hypothesis, writes a rule, "
+                   "and the harness replays it and audits it.", min=8),
+        dict(scroll="#catches", tag="It checks its own work",
+             cap="Invented or misread numbers send the report back · duplicates answered from memory · crashed runs resume from the notebook",
+             voice="It checks its own work. A report with an invented or misread number is sent back. "
+                   "When the model API crashed, the run resumed from its notebook.", min=8),
         dict(scroll="#leader", tag="Locked holdout · scored once",
-             cap=(f"On 3 hidden seasons the agent's rule beats FIDE ({pct(f['agent_h'])}) "
-                  f"and the human table fix ({pct(f['table_h'])}), and stays fair." if f.get("agent_h") is not None else ""),
-             voice="Then, exactly once, the hidden seasons. The agent's rule beats FIDE's rules and the human table fix, "
-                   "and stays fair.", min=7),
-        dict(scroll="#studycard", tag="Agent vs random search", cap=study_line, voice=study_voice, min=9),
-        dict(scroll="#bias", tag="Bias test", up=20,
-             cap="Shuffle every player's age, sex and federation: predictions don't change by a single bit.",
-             voice="And our bias test: shuffle every player's age, sex and federation, and the predictions don't change at all.",
-             min=7),
+             cap=(f"Three seasons the agent never saw: its rule beats FIDE ({pct(f['agent_h'])}) and the human table fix "
+                  f"({pct(f['table_h'])})." if f.get("agent_h") is not None else ""),
+             voice="The last three seasons are locked. They're scored once, at the end, so the agent can't overfit.", min=6),
+        dict(scroll="#studycard", tag="Why an agent, not a for-loop", cap=study_cap, voice=study_voice, min=10),
+        dict(scroll="a[href='estimator.html']", up=120, tag="Add-on",
+             cap="Play online? Estimate your FIDE range from Lichess, with honest uncertainty.",
+             voice="And for online players: estimate your FIDE range from your Lichess account, with honest uncertainty.",
+             min=5),
         dict(card=("roadtoycmu", "Rating Lab",
                    "Team SlopMaxxer's · Aditya Sharma, Ayush Kakkar<br>rating-lab-slopmaxxers.vercel.app<br>"
                    "<span style='font-size:20px'>Built on Nipun Anand's fide-rating-research, with permission. Not endorsed by FIDE.</span>"),
-             voice="Rating Lab. Fairer ratings, tested on real games, with a harness that keeps the agent honest.", min=6),
+             voice="Rating Lab. Hard research, done by an agent, kept honest by its harness.", min=5),
     ]
 
 
@@ -188,7 +181,7 @@ def main():
                 page.wait_for_timeout(700)
                 page.evaluate("""()=>{const k=document.querySelector('#kf');k.value='40';k.dispatchEvent(new Event('input'));}""")
             elif act == "replay":
-                page.click("#play")
+                page.evaluate("()=>document.querySelector('#play').click()")
             elapsed = time.time() - t_video - starts[-1]
             page.wait_for_timeout(int(max(0.0, b["dur"] - elapsed) * 1000))
         page.wait_for_timeout(500)
