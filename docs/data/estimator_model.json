@@ -1,0 +1,197 @@
+{
+ "generated": "2026-12-02",
+ "n_players_with_fide": 358,
+ "games_edges": [
+  100,
+  500
+ ],
+ "min_games": 20,
+ "fide_range": [
+  1000,
+  2900
+ ],
+ "inputs": [
+  "perf",
+  "rating",
+  "games"
+ ],
+ "split": "random 75/25 per time control, seed 7",
+ "source": "Lichess public API; FIDE rating is self-reported in Lichess profiles, unverified",
+ "perfs": {
+  "classical": {
+   "a": 538.219,
+   "b": 0.6475,
+   "intervals": [
+    {
+     "lo": -240,
+     "hi": 252,
+     "n_train": 19,
+     "pooled": true
+    },
+    {
+     "lo": -240,
+     "hi": 252,
+     "n_train": 14,
+     "pooled": true
+    },
+    {
+     "lo": -240,
+     "hi": 252,
+     "n_train": 14,
+     "pooled": true
+    }
+   ],
+   "n_pairs": 63,
+   "n_train": 47,
+   "n_train_after_trim": 46,
+   "n_test": 16,
+   "test_mae": 276,
+   "baseline_mae_identity": 387,
+   "test_coverage_80": 0.75,
+   "median_interval_width": 492,
+   "by_band": [
+    {
+     "band": "1000-1399",
+     "n_test": 0,
+     "mae": null,
+     "mean_signed": null
+    },
+    {
+     "band": "1400-1799",
+     "n_test": 5,
+     "mae": 235,
+     "mean_signed": 235
+    },
+    {
+     "band": "1800-2199",
+     "n_test": 6,
+     "mae": 104,
+     "mean_signed": -10
+    },
+    {
+     "band": "2200-2899",
+     "n_test": 5,
+     "mae": 523,
+     "mean_signed": -523
+    }
+   ]
+  },
+  "rapid": {
+   "a": 1068.596,
+   "b": 0.3658,
+   "intervals": [
+    {
+     "lo": -289,
+     "hi": 325,
+     "n_train": 39,
+     "pooled": false
+    },
+    {
+     "lo": -290,
+     "hi": 724,
+     "n_train": 45,
+     "pooled": false
+    },
+    {
+     "lo": -264,
+     "hi": 370,
+     "n_train": 60,
+     "pooled": false
+    }
+   ],
+   "n_pairs": 193,
+   "n_train": 144,
+   "n_train_after_trim": 140,
+   "n_test": 49,
+   "test_mae": 239,
+   "baseline_mae_identity": 372,
+   "test_coverage_80": 0.816,
+   "median_interval_width": 634,
+   "by_band": [
+    {
+     "band": "1000-1399",
+     "n_test": 0,
+     "mae": null,
+     "mean_signed": null
+    },
+    {
+     "band": "1400-1799",
+     "n_test": 24,
+     "mae": 164,
+     "mean_signed": 130
+    },
+    {
+     "band": "1800-2199",
+     "n_test": 13,
+     "mae": 97,
+     "mean_signed": -71
+    },
+    {
+     "band": "2200-2899",
+     "n_test": 12,
+     "mae": 542,
+     "mean_signed": -542
+    }
+   ]
+  },
+  "blitz": {
+   "a": 544.064,
+   "b": 0.6593,
+   "intervals": [
+    {
+     "lo": -224,
+     "hi": 337,
+     "n_train": 30,
+     "pooled": false
+    },
+    {
+     "lo": -221,
+     "hi": 581,
+     "n_train": 46,
+     "pooled": false
+    },
+    {
+     "lo": -256,
+     "hi": 215,
+     "n_train": 109,
+     "pooled": false
+    }
+   ],
+   "n_pairs": 247,
+   "n_train": 185,
+   "n_train_after_trim": 176,
+   "n_test": 62,
+   "test_mae": 226,
+   "baseline_mae_identity": 344,
+   "test_coverage_80": 0.71,
+   "median_interval_width": 471,
+   "by_band": [
+    {
+     "band": "1000-1399",
+     "n_test": 1,
+     "mae": 656,
+     "mean_signed": 656
+    },
+    {
+     "band": "1400-1799",
+     "n_test": 23,
+     "mae": 206,
+     "mean_signed": 114
+    },
+    {
+     "band": "1800-2199",
+     "n_test": 15,
+     "mae": 187,
+     "mean_signed": -66
+    },
+    {
+     "band": "2200-2899",
+     "n_test": 23,
+     "mae": 254,
+     "mean_signed": -249
+    }
+   ]
+  }
+ },
+ "thin": {}
+}
