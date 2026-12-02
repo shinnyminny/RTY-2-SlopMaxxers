@@ -207,7 +207,7 @@ function render(d){
 
 fetch("data/study.json").then(r=>r.ok?r.json():null).then(d=>{if(d&&d.rows.length)studyChart(d)}).catch(()=>{});
 function studyChart(d){
-  const rows=[["agent","Agent (Groq gpt-oss-120b)","var(--s1)"],["random search","Random search","var(--s2)"]];
+  const rows=[["agent","Agent","var(--s1)"],["random search","Random search","var(--s2)"]];
   const xs=d.rows.map(r=>r.holdout_pct); const lo=Math.min(-1.6,...xs)-0.05, hi=0.1;
   const W=760,H=170,L=170,R=20,T=24,rowH=52;
   const x=v=>L+(v-lo)/(hi-lo)*(W-L-R);

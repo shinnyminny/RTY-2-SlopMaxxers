@@ -119,7 +119,7 @@ Other model transports (same harness, tools and guardrails; only the model call 
 
 - **Models:** every recorded run used **`openai/gpt-oss-120b` on Groq** (OpenAI-compatible API, through `ratinglab/oai_backend.py`). The harness also supports Claude Opus 5.5 (`claude-opus-5-5`) through the Anthropic Python SDK (the default backend) and the local Claude Code CLI. We had no Anthropic API key during the event, so those paths are tested with stubs only.
 - **Demo video:** rendered by code (`video/make_video.py`: Playwright records the live page, macOS `say` voice, ffmpeg).
-- **Libraries:** `anthropic`, `python-dotenv`, `pytest`. The replay itself is plain Python.
+- **Libraries:** `anthropic`, `httpx`, `python-dotenv`, `pytest`, `playwright` (video only). The replay itself is plain Python.
 - **Research and data:** [Nipun Anand's fide-rating-research](https://github.com/nipuncanyou/fide-rating-research), used with his permission. Its public data loaders are imported from his checkout, never copied. Our replay re-implements his difference-replay method with a new, age-blind rule language. Games come from The Week in Chess and monthly lists from FIDE. The game data is **not** in this repo and is not published; the live page shows aggregate results only.
 
 Everything in this repo was written on 2 Dec 2026 during the buildathon, after the start commit. Nothing here is endorsed by FIDE.
