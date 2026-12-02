@@ -132,7 +132,10 @@ class Lab:
         self.nb.log("diagnose", rule=rule, rows=rows)
         for r in rows:
             self.seen_numbers.update(x for x in (r["n"], r["fide_miss_pp"], r["rule_miss_pp"]) if x is not None)
-        return {"rule": rule, "misses": rows, "note": "positive = scored more than expected (underrated)",
+        lines = [f"{r['dim']} {r['bucket']}: FIDE {r['fide_miss_pp']:+.2f} -> rule {r['rule_miss_pp']:+.2f} pp (n={r['n']:,})"
+                 for r in rows if r["dim"] != "rating gap"]
+        return {"rule": rule, "misses": lines,
+                "note": "score minus expected, percentage points; positive = underrated. Rating-gap buckets are ~0 by construction.",
                 "budget": self.budget.status()}
 
     def t_run_experiment(self, inp):
@@ -145,6 +148,9 @@ class Lab:
             self.nb.log("rejected", id=entry["id"], rule=raw, error=str(e))
             return {"rejected": str(e), "note": "Rejected rules don't use budget."}
         key = canonical(rule)
+        if key == "{}":
+            return {"note": "{} is FIDE's current rule, the control. Every score you get is already relative to it "
+                            "(0% by definition), so no experiment was used."}
         dup = self.nb.find(key)
         if dup:
             self.nb.log("duplicate", of=dup["id"], rule=rule)

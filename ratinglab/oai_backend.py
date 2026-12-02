@@ -61,9 +61,34 @@ def to_openai(system, tools, messages):
                 extra.append(b["text"])
         if extra:
             out.append({"role": "user", "content": "\n".join(extra)})
+    out = compact(out)
     fns = [{"type": "function", "function": {"name": t["name"], "description": t["description"],
                                               "parameters": t["input_schema"]}} for t in tools]
     return out, fns
+
+
+def _est(msgs):
+    return sum(len(json.dumps(m)) for m in msgs) // 4
+
+
+def compact(msgs, limit=None):
+    """Context compaction: the lab notebook is the agent's long-term memory, so once the
+    transcript gets too big for the provider's per-request limit, older tool results and
+    older assistant text are replaced by short pointers (oldest first). The last 4
+    messages always stay intact."""
+    limit = limit or int(os.environ.get("OAI_MAX_PROMPT_TOKENS", 4200))
+    keep_from = max(1, len(msgs) - 4)
+    for i in range(1, keep_from):
+        if _est(msgs) <= limit:
+            break
+        m = msgs[i]
+        if m["role"] == "tool" and len(m["content"]) > 160:
+            m["content"] = m["content"][:120] + " ... [older result compacted; full record in read_notebook]"
+        elif m["role"] == "assistant" and m.get("content") and len(m["content"]) > 200:
+            m["content"] = m["content"][:160] + " ..."
+        elif m["role"] == "user" and i > 1 and len(m.get("content") or "") > 200:
+            m["content"] = m["content"][:160] + " ..."
+    return msgs
 
 
 class OpenAICompatClient:
@@ -78,7 +103,7 @@ class OpenAICompatClient:
         self.beta = NS(messages=NS(create=self._create))
 
     def _post(self, body):
-        for attempt in range(6):
+        for attempt in range(10):
             r = self.http.post(f"{self.base}/chat/completions", json=body)
             if r.status_code == 429 or r.status_code >= 500:
                 wait = float(r.headers.get("retry-after", 2 ** attempt))
@@ -92,7 +117,7 @@ class OpenAICompatClient:
     def _create(self, system, tools, messages, max_tokens=8000, **_):
         msgs, fns = to_openai(system, tools, messages)
         data = self._post({"model": self.model, "messages": msgs, "tools": fns, "tool_choice": "auto",
-                           "max_tokens": max_tokens, "temperature": 0.3})
+                           "max_tokens": int(os.environ.get("OAI_MAX_TOKENS", 3000)), "temperature": 0.3})
         ch = data["choices"][0]
         msg = ch["message"]
         content = []
