@@ -77,7 +77,8 @@ def summary():
         xs = [r["holdout_pct"] for r in rows if r["who"] == who]
         if xs:
             out["groups"][who] = {"n": len(xs), "mean": round(st.mean(xs), 3), "best": min(xs), "worst": max(xs),
-                                  "all_fair": all(r["fair"] for r in rows if r["who"] == who)}
+                                  "all_fair": all(r["fair"] for r in rows if r["who"] == who),
+                                  "fair_n": sum(1 for r in rows if r["who"] == who and r["fair"])}
     dest = os.path.join(HERE, "docs", "data", "study.json")
     with open(dest, "w") as f:
         json.dump(out, f, indent=1)

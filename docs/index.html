@@ -114,7 +114,7 @@ footer{margin-top:60px;color:var(--muted);font-size:.85rem}
 <h2>Lab notebook</h2>
 <div class="card scroll" id="notebook"><p class="note">No run published yet.</p></div>
 
-<h2>Bias check</h2>
+<h2 id="bias">Bias check</h2>
 <div class="card">
 <p style="margin-top:0">Three layers, all in code and covered by tests (<code>tests/test_bias_real.py</code>, <code>tests/test_harness.py</code>):</p>
 <ol>
@@ -220,14 +220,14 @@ function studyChart(d){
     const cy=T+rowH*i+rowH/2, rs=d.rows.filter(r=>r.who===who), grp=d.groups[who];
     g+=`<text x="${L-12}" y="${cy+4}" font-size="13" text-anchor="end" fill="var(--ink)">${label}</text>`;
     if(grp)g+=`<line x1="${x(grp.mean)}" x2="${x(grp.mean)}" y1="${cy-16}" y2="${cy+16}" stroke="var(--ink)" stroke-width="2"/>`;
-    rs.forEach((r,j)=>{const k=pts.length;pts.push(r);g+=`<circle data-k="${k}" cx="${x(r.holdout_pct)}" cy="${cy+((j%3)-1)*6}" r="6" fill="${col}" stroke="var(--card)" stroke-width="2" style="cursor:pointer"/><circle data-k="${k}" cx="${x(r.holdout_pct)}" cy="${cy+((j%3)-1)*6}" r="13" fill="transparent"/>`;});
+    rs.forEach((r,j)=>{const k=pts.length;pts.push(r);g+=r.fair?`<circle data-k="${k}" cx="${x(r.holdout_pct)}" cy="${cy+((j%3)-1)*6}" r="6" fill="${col}" stroke="var(--card)" stroke-width="2" style="cursor:pointer"/>`:`<circle data-k="${k}" cx="${x(r.holdout_pct)}" cy="${cy+((j%3)-1)*6}" r="5.5" fill="var(--card)" stroke="${col}" stroke-width="2.5" style="cursor:pointer"/>`;g+=`<circle data-k="${k}" cx="${x(r.holdout_pct)}" cy="${cy+((j%3)-1)*6}" r="13" fill="transparent"/>`;});
   });
-  const legend=rows.map(([w,l,c])=>{const gr=d.groups[w];return gr?`<span><i style="background:${c}"></i>${l}: mean ${pct(gr.mean)} over ${gr.n} run${gr.n>1?"s":""} (best ${pct(gr.best)}, worst ${pct(gr.worst)})</span>`:""}).join("");
-  $("#studycard").innerHTML=`<div class="legend">${legend}<span>│ = mean</span></div><div class="scroll"><svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:560px" role="img" aria-label="Hidden-season Brier change for each agent run and random seed">${g}</svg></div>
+  const legend=rows.map(([w,l,c])=>{const gr=d.groups[w];return gr?`<span><i style="background:${c}"></i>${l}: mean ${pct(gr.mean)} over ${gr.n} run${gr.n>1?"s":""}, ${gr.fair_n}/${gr.n} still fair on hidden seasons</span>`:""}).join("");
+  $("#studycard").innerHTML=`<div class="legend">${legend}<span>│ = mean · hollow dot = failed the fairness gate on the hidden seasons</span></div><div class="scroll"><svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:560px" role="img" aria-label="Hidden-season Brier change for each agent run and random seed">${g}</svg></div>
   <details><summary class="note">Table view</summary><table><tr><th>Search</th><th>Rule</th><th>Search seasons</th><th>Hidden seasons</th><th>Fair</th></tr>${d.rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${rule(r.rule)}</td><td class="num">${pct(r.search_pct)}</td><td class="num">${pct(r.holdout_pct)}</td><td>${r.fair?"pass":"fail"}</td></tr>`).join("")}</table></details>`;
   const tip=$("#tip");
   $("#studycard svg").addEventListener("mousemove",e=>{const k=e.target.dataset&&e.target.dataset.k;if(k==null){tip.hidden=true;return;}const r=pts[k];
-    tip.innerHTML=`<b>${esc(r.name)}</b><br>hidden seasons: ${pct(r.holdout_pct)} (${r.seasons_better}/3 better)<br>search seasons: ${pct(r.search_pct)}<br>${rule(r.rule)}`;tip.hidden=false;tip.style.left=(e.clientX+14)+"px";tip.style.top=(e.clientY+14)+"px";});
+    tip.innerHTML=`<b>${esc(r.name)}</b><br>hidden seasons: ${pct(r.holdout_pct)} (${r.seasons_better}/3 better) · fairness ${r.fair?"pass":"FAIL"}<br>search seasons: ${pct(r.search_pct)}<br>${rule(r.rule)}`;tip.hidden=false;tip.style.left=(e.clientX+14)+"px";tip.style.top=(e.clientY+14)+"px";});
   $("#studycard svg").addEventListener("mouseleave",()=>tip.hidden=true);
 }
 function catches(d){
