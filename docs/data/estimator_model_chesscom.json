@@ -1,6 +1,6 @@
 {
  "generated": "2026-12-02",
- "n_players_with_fide": 28,
+ "n_players_with_fide": 440,
  "games_edges": [
   100,
   500
@@ -18,11 +18,182 @@
  "split": "random 75/25 per time control, seed 7",
  "source": "Chess.com Published-Data API; FIDE rating is self-reported on Chess.com stats, unverified. 'Provisional' here means rating deviation above 150.",
  "site": "chesscom",
- "perfs": {},
- "thin": {
-  "rapid": 15,
-  "blitz": 19,
-  "daily": 23
+ "perfs": {
+  "rapid": {
+   "a": 666.669,
+   "b": 0.7128,
+   "intervals": [
+    {
+     "lo": -181,
+     "hi": 232,
+     "n_train": 94,
+     "pooled": false
+    },
+    {
+     "lo": -235,
+     "hi": 162,
+     "n_train": 61,
+     "pooled": false
+    },
+    {
+     "lo": -215,
+     "hi": 188,
+     "n_train": 17,
+     "pooled": true
+    }
+   ],
+   "n_pairs": 230,
+   "n_train": 172,
+   "n_train_after_trim": 169,
+   "n_test": 58,
+   "test_mae": 137,
+   "baseline_mae_identity": 163,
+   "test_coverage_80": 0.793,
+   "median_interval_width": 403,
+   "by_band": [
+    {
+     "band": "1000-1399",
+     "n_test": 3,
+     "mae": 206,
+     "mean_signed": 206
+    },
+    {
+     "band": "1400-1799",
+     "n_test": 5,
+     "mae": 209,
+     "mean_signed": 172
+    },
+    {
+     "band": "1800-2199",
+     "n_test": 5,
+     "mae": 160,
+     "mean_signed": 160
+    },
+    {
+     "band": "2200-2899",
+     "n_test": 45,
+     "mae": 121,
+     "mean_signed": -37
+    }
+   ]
+  },
+  "blitz": {
+   "a": 1057.323,
+   "b": 0.4912,
+   "intervals": [
+    {
+     "lo": -208,
+     "hi": 186,
+     "n_train": 15,
+     "pooled": true
+    },
+    {
+     "lo": -144,
+     "hi": 222,
+     "n_train": 47,
+     "pooled": false
+    },
+    {
+     "lo": -204,
+     "hi": 170,
+     "n_train": 232,
+     "pooled": false
+    }
+   ],
+   "n_pairs": 393,
+   "n_train": 294,
+   "n_train_after_trim": 288,
+   "n_test": 99,
+   "test_mae": 136,
+   "baseline_mae_identity": 327,
+   "test_coverage_80": 0.727,
+   "median_interval_width": 374,
+   "by_band": [
+    {
+     "band": "1000-1399",
+     "n_test": 2,
+     "mae": 476,
+     "mean_signed": 476
+    },
+    {
+     "band": "1400-1799",
+     "n_test": 0,
+     "mae": null,
+     "mean_signed": null
+    },
+    {
+     "band": "1800-2199",
+     "n_test": 24,
+     "mae": 194,
+     "mean_signed": 168
+    },
+    {
+     "band": "2200-2899",
+     "n_test": 73,
+     "mae": 108,
+     "mean_signed": -46
+    }
+   ]
+  },
+  "daily": {
+   "a": 1018.119,
+   "b": 0.6031,
+   "intervals": [
+    {
+     "lo": -524,
+     "hi": 492,
+     "n_train": 27,
+     "pooled": true
+    },
+    {
+     "lo": -524,
+     "hi": 492,
+     "n_train": 20,
+     "pooled": true
+    },
+    {
+     "lo": -524,
+     "hi": 492,
+     "n_train": 22,
+     "pooled": true
+    }
+   ],
+   "n_pairs": 92,
+   "n_train": 69,
+   "n_train_after_trim": 69,
+   "n_test": 23,
+   "test_mae": 242,
+   "baseline_mae_identity": 465,
+   "test_coverage_80": 0.87,
+   "median_interval_width": 1016,
+   "by_band": [
+    {
+     "band": "1000-1399",
+     "n_test": 3,
+     "mae": 398,
+     "mean_signed": 398
+    },
+    {
+     "band": "1400-1799",
+     "n_test": 2,
+     "mae": 342,
+     "mean_signed": 342
+    },
+    {
+     "band": "1800-2199",
+     "n_test": 7,
+     "mae": 128,
+     "mean_signed": -87
+    },
+    {
+     "band": "2200-2899",
+     "n_test": 11,
+     "mae": 253,
+     "mean_signed": -225
+    }
+   ]
+  }
  },
+ "thin": {},
  "max_rd": 150
 }

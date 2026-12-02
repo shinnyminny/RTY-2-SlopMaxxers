@@ -173,6 +173,8 @@ main>h1+.lede{font-size:clamp(1.1rem,2vw,1.3rem);line-height:1.45;color:var(--in
         <div class="stat"><b>${m.n_pairs}</b><span>players the ${label} ${perf} model learned from</span></div>
         <div class="stat"><b>±${m.test_mae}</b><span>typical error on held-out players</span></div>
       </div>
+      ${(() => { const b = m.by_band.find(b => { const [lo, hi] = b.band.split("-").map(Number); return mid >= lo && mid <= hi; });
+        return b && b.n_test < 10 ? `<p class="warn">Few players at this level in our ${label} data (${b.n_test} test players in the ${b.band} band${b.n_test ? `, where the model was off by ${b.mae} points on average` : ""}). Treat this range as much less reliable.</p>` : ""; })()}
       ${m.n_pairs < 150 ? `<p class="warn">Thin data: this ${perf} model learned from only ${m.n_pairs} players, so treat the range with extra caution.</p>` : ""}
       <p class="note">Middle of the range: about ${mid}. This is an estimate from self-reported, unverified data on a biased sample, not an official FIDE rating.</p>`;
   }

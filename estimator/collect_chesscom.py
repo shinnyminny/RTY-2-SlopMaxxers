@@ -19,7 +19,7 @@ API = "https://api.chess.com/pub"
 HEAD = {"User-Agent": "rating-lab-estimator (hackathon research script)"}
 CLUBS = ["team-usa-southwest", "team-england", "team-india", "team-scotland", "team-canada",
          "team-australia", "chess-com-developer-community"]
-TITLES = ["NM", "CM", "WCM", "FM", "WFM"]   # used only to find accounts, never as a model input
+TITLES = ["GM", "IM", "FM", "CM", "NM", "WGM", "WIM", "WFM", "WCM"]   # used only to FIND accounts, never as a model input
 KEEP = ("chess_rapid", "chess_blitz", "chess_daily", "fide")
 
 
@@ -56,6 +56,15 @@ def main(max_players=6000):
     CACHE.mkdir(parents=True, exist_ok=True)
     with httpx.Client(http2=False) as c:
         ids = IDS.read_text().split() if IDS.exists() else gather(c)
+        if "--titled-first" in sys.argv:
+            # Titled players list a FIDE rating far more often, so fetch them first.
+            titled = []
+            for t in TITLES:
+                r = get(c, f"{API}/titled/{t}")
+                if r is not None and r.status_code == 200:
+                    titled += [u.lower() for u in r.json().get("players", [])[:250]]
+            ids = list(dict.fromkeys(titled + ids))
+            IDS.write_text("\n".join(ids))
         done = set(DONE.read_text().split()) if DONE.exists() else set()
         todo = [i for i in ids if i not in done][:max_players]
         print(len(ids), "ids,", len(todo), "to fetch", flush=True)
@@ -72,8 +81,7 @@ def main(max_players=6000):
                 if k % 100 == 0:
                     out.flush(); dn.flush()
                     print("fetched", k, "/", len(todo), "with fide:", n_fide, flush=True)
-                time.sleep(0.15)
 
 
 if __name__ == "__main__":
-    main(int(sys.argv[1]) if len(sys.argv) > 1 else 6000)
+    main(int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 6000)
