@@ -23,29 +23,43 @@ Rating bodies change rules rarely, and mostly on intuition. The best published f
 
 **Our question:** can a rule that only looks at *results, rating level and time away* fix the same problems? Answering it takes many cycles of diagnosing errors, forming a hypothesis, testing it on real data and checking fairness. That is open-ended research, so it needs an agent rather than a single prompt. It also needs a harness strict enough that the agent can't fool itself or us.
 
-## Result of the recorded run
+## Results
 
-Model: `openai/gpt-oss-120b` on Groq, through the same harness. 11 experiments, 5 diagnoses, about $0.20 at a deliberately high assumed price. The run crashed twice on Groq's free-tier limits and resumed from its notebook.
+### 1. Agent vs random search on hidden seasons (the main evidence)
 
-The agent searched on 2015-16 to 2022-23. The harness then scored each pick **once** on the hidden seasons 2023-24 to 2025-26:
+One run against one random seed proves nothing, so we ran the agent several times and random search with 5 seeds. Every search had the same 12-experiment budget and the same fairness gate. Each pick was then scored **once** on the hidden seasons 2023-24 to 2025-26.
 
-| Rule | Brier vs FIDE (hidden) | Seasons better | Fairness |
+| Search | Picks | Mean Brier vs FIDE (hidden) | Still fair on hidden seasons |
 |---|---|---|---|
-| FIDE rules (control) | 0.000% | – | pass |
-| Table only, divisor 490 (age-blind part of the original research) | −0.997% | 3/3 | pass |
-| **Agent pick**: divisor 500, K floor 30 below 1500, form-based K boost | **−1.023%** | 3/3 | pass |
-| Random search pick (same 12-experiment budget) | −1.169% | 3/3 | pass |
+| **Agent** (harness v2, Groq `openai/gpt-oss-120b`) | 2 | **−1.163%** (−1.160, −1.166) | **2 / 2** |
+| Random search | 5 | −0.968% (−0.882 to −1.063) | **0 / 5** |
 
-**What this shows, honestly.** The agent found an age-blind rule that beats FIDE's rules and the table-only fix on seasons it never saw, without making any age, sex or federation group's calibration worse. It did **not** beat random search in this run, and one run with one random seed can't tell which is better in general. We report the result as it came out. The fairness gate earned its place: in a 54-rule sweep, the six most accurate rules all used return-from-break penalties and **all failed the gate**, because they miscalibrate Chinese and Indian players.
+All five random picks passed the fairness gate on the search seasons and then **failed it on the hidden seasons**. Each miscalibrates Chinese players by +0.32 to +0.45 percentage points (seed 3 also hurts over-50s and Indian players). Random search chased accuracy with wide or banded tables that didn't generalise fairly. The agent's two picks (a 550 table plus a form-based K boost, one of them also with a K floor for players under 1500) changed no group by more than +0.09 points.
 
-**Known limit we found.** The claim checker guarantees that every number in the agent's report is real, but not that it's interpreted correctly. This run's report says "percentage points" where it means percent, and it calls the under-1800 band over-rated when the +2.11 figure means under-rated. Checking sign and units is the next guardrail to add.
+**Caveats, stated plainly:**
+- Only 2 agent runs. A third was stopped by Groq's daily token limit, and its notebook is kept.
+- Agent runs are sequential and read lessons from earlier runs, so they're not independent samples.
+- Harness v2 (the meaning checks and the pick-reflection check) was written after we had seen the first run's holdout result.
+- Fairness margins sit close to the 0.25-point threshold.
+
+The evidence is suggestive, not conclusive.
+
+### 2. The first recorded run (harness v1)
+
+This run is shown and replayed on the live page: 11 experiments, about $0.20 at a deliberately high assumed price, and it crashed twice on Groq's free-tier limits and resumed from its notebook. On the hidden seasons its pick scored −1.023% (FIDE 0.000%, table-only fix −0.997%, that run's random-search pick −1.169%), and all of them passed fairness. In that run the agent did **not** beat random search on accuracy. That result, and the next one, led to harness v2.
+
+**A guardrail gap we found and closed.** The v1 claim checker guaranteed every number in the report was real, but not that it was read correctly. The report said "percentage points" where it meant percent, and called the under-1800 band over-rated when +2.11 means under-rated. Harness v2 checks both, and the test uses those exact sentences (`test_meaning_checks_catch_units_and_direction`). v2 also asks the agent to justify a pick that scored worse than one of its own fair experiments.
+
+### 3. Accuracy alone would mislead
+
+In a 54-rule sweep (the "try a rule" panel on the live page), the six most accurate rules all used return-from-break penalties, and **all six failed the fairness gate**.
 
 ## How the harness works
 
 ```
               ┌──────────── memory: lab notebook + lessons from earlier runs ───────────┐
               ▼                                                                         │
- Claude Opus 5.5 ──► diagnose ──► hypothesis + rule ──► GUARD: rule validator ──► replay 1.5M games
+ LLM (Claude / Groq) ► diagnose ──► hypothesis + rule ──► GUARD: rule validator ──► replay 1.5M games
        ▲                                                (no age/sex/fed fields)        │
        │                                                                               ▼
        │                                  GUARD: fairness gate ◄── score 8 search seasons vs FIDE
@@ -89,11 +103,12 @@ The game data is private (see Credits), so judges should use the **live link**. 
 git clone https://github.com/shinnyminny/RTY-2-SlopMaxxers && cd RTY-2-SlopMaxxers
 uv venv -p 3.12 .venv && uv pip install -p .venv -r requirements.txt
 cp .env.example .env        # set ANTHROPIC_API_KEY and FIDE_RESEARCH_DIR
-.venv/bin/python -m pytest -q                                   # 22 tests (real-data bias tests skip without data)
+.venv/bin/python -m pytest -q                                   # 23 harness tests (real-data bias tests skip without data)
 .venv/bin/python -m ratinglab run --experiments 12 --max-usd 5  # asks before spending
 .venv/bin/python -m ratinglab baseline --run runs/<run-id>      # random search, same budget
 .venv/bin/python -m ratinglab holdout  --run runs/<run-id>      # one-shot holdout
 .venv/bin/python -m ratinglab publish  --run runs/<run-id>      # aggregates -> docs/ (live page)
+.venv/bin/python -m ratinglab.study agents --k 3 && .venv/bin/python -m ratinglab.study random --seeds 5 && .venv/bin/python -m ratinglab.study summary
 ```
 
 Other model transports (same harness, tools and guardrails; only the model call changes):
@@ -102,7 +117,8 @@ Other model transports (same harness, tools and guardrails; only the model call 
 
 ## What we used
 
-- **Model:** Claude Opus 5.5 (`claude-opus-5-5`) through the Anthropic Python SDK, with adaptive thinking and server-side refusal fallback.
+- **Models:** every recorded run used **`openai/gpt-oss-120b` on Groq** (OpenAI-compatible API, through `ratinglab/oai_backend.py`). The harness also supports Claude Opus 5.5 (`claude-opus-5-5`) through the Anthropic Python SDK (the default backend) and the local Claude Code CLI. We had no Anthropic API key during the event, so those paths are tested with stubs only.
+- **Demo video:** rendered by code (`video/make_video.py`: Playwright records the live page, macOS `say` voice, ffmpeg).
 - **Libraries:** `anthropic`, `python-dotenv`, `pytest`. The replay itself is plain Python.
 - **Research and data:** [Nipun Anand's fide-rating-research](https://github.com/nipuncanyou/fide-rating-research), used with his permission. Its public data loaders are imported from his checkout, never copied. Our replay re-implements his difference-replay method with a new, age-blind rule language. Games come from The Week in Chess and monthly lists from FIDE. The game data is **not** in this repo and is not published; the live page shows aggregate results only.
 

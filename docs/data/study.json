@@ -1,0 +1,136 @@
+{
+ "budget": 12,
+ "rows": [
+  {
+   "name": "agent run 1",
+   "who": "agent",
+   "rule": {
+    "divisor": 550,
+    "form_k": {
+     "mult": 2.0,
+     "threshold": 0.3
+    }
+   },
+   "search_pct": -1.588,
+   "holdout_pct": -1.16,
+   "seasons_better": 3,
+   "fair": true
+  },
+  {
+   "name": "agent run 2",
+   "who": "agent",
+   "rule": {
+    "divisor": 550,
+    "form_k": {
+     "mult": 2.0,
+     "threshold": 0.3
+    },
+    "k_floor": {
+     "below": 1500,
+     "k": 30.0
+    }
+   },
+   "search_pct": -1.592,
+   "holdout_pct": -1.166,
+   "seasons_better": 3,
+   "fair": true
+  },
+  {
+   "name": "random seed 1",
+   "who": "random search",
+   "rule": {
+    "divisor": 580,
+    "k_floor": {
+     "below": 1900,
+     "k": 30.0
+    }
+   },
+   "search_pct": -1.571,
+   "holdout_pct": -1.051,
+   "seasons_better": 3,
+   "fair": false
+  },
+  {
+   "name": "random seed 2",
+   "who": "random search",
+   "rule": {
+    "band_divisor": {
+     "split": 2200,
+     "low": 620,
+     "high": 530
+    }
+   },
+   "search_pct": -1.722,
+   "holdout_pct": -0.954,
+   "seasons_better": 3,
+   "fair": false
+  },
+  {
+   "name": "random seed 3",
+   "who": "random search",
+   "rule": {
+    "band_divisor": {
+     "split": 2500,
+     "low": 600,
+     "high": 640
+    }
+   },
+   "search_pct": -1.455,
+   "holdout_pct": -0.892,
+   "seasons_better": 3,
+   "fair": false
+  },
+  {
+   "name": "random seed 4",
+   "who": "random search",
+   "rule": {
+    "band_divisor": {
+     "split": 2200,
+     "low": 640,
+     "high": 530
+    }
+   },
+   "search_pct": -1.708,
+   "holdout_pct": -0.882,
+   "seasons_better": 3,
+   "fair": false
+  },
+  {
+   "name": "random seed 5",
+   "who": "random search",
+   "rule": {
+    "k_floor": {
+     "below": 1200,
+     "k": 25.0
+    },
+    "band_divisor": {
+     "split": 1400,
+     "low": 520,
+     "high": 550
+    }
+   },
+   "search_pct": -1.561,
+   "holdout_pct": -1.063,
+   "seasons_better": 3,
+   "fair": false
+  }
+ ],
+ "groups": {
+  "agent": {
+   "n": 2,
+   "mean": -1.163,
+   "best": -1.166,
+   "worst": -1.16,
+   "all_fair": true,
+   "fair_n": 2
+  },
+  "random search": {
+   "n": 5,
+   "mean": -0.968,
+   "best": -1.063,
+   "worst": -0.882,
+   "all_fair": false,
+   "fair_n": 0
+  }
+ }
+}
