@@ -7,7 +7,7 @@
 **Track:** 02 Research
 **Team:** SlopMaxxer's · Aditya Sharma, Ayush Kakkar
 
-**In one line:** an AI research agent that searches for a more accurate chess rating rule, tests every idea on 1.5 million real games, and is not allowed to treat players differently by age, sex or nationality.
+**In one line:** An AI research agent that looks for a better chess rating rule and tests every idea on 1.5 million real games. Age, sex and nationality matter: juniors are under-rated and older players over-rated. So the agent may not use them to treat players differently, and every rule is checked group by group to make sure no age group, sex or federation ends up worse off.
 
 ---
 
@@ -19,7 +19,7 @@ FIDE ratings decide tournament seeding, titles, prize money and national team se
 - Fast-improving players (mostly juniors) are underrated. In our data, players under 21 score **3.5 percentage points** more than FIDE predicts, and players 50 and over score **4.1 points** less.
 - Players returning from long breaks are mis-rated. After 4+ years away they score **9.8 points** below expectation.
 
-Rating bodies change rules rarely, and mostly on intuition. The best published fixes, including the research we build on, use **age**: junior bonuses and age-based return penalties. That treats people differently by who they are.
+Rating bodies change rules rarely, and mostly on intuition. The best published fixes, including the research we build on, use **age**: junior bonuses and age-based return penalties. Age clearly matters, but handing out points by birth year treats every 16-year-old the same. We ask the agent to fix the junior and senior error without being told anyone's age, and we check every rule against every age group, sex and federation.
 
 **Our question:** can a rule that only looks at *results, rating level and time away* fix the same problems? Answering it takes many cycles of diagnosing errors, forming a hypothesis, testing it on real data and checking fairness. That is open-ended research, so it needs an agent rather than a single prompt. It also needs a harness strict enough that the agent can't fool itself or us.
 
@@ -87,10 +87,10 @@ https://rating-lab-slopmaxxers.vercel.app/estimator.html. Pick Lichess or Chess.
 | **Environment** | Month-by-month *difference replay* of 1,510,378 classical games (2014–2026). Every prediction is made before the game is played. About 2 seconds per rule. | [ratinglab/replay.py](ratinglab/replay.py), [ratinglab/bench.py](ratinglab/bench.py) |
 | **Memory** | Run notebook (every experiment, hypothesis, result; duplicates are answered from memory for free) and `lab/lessons.md`, which each run appends to and the next run reads | [ratinglab/notebook.py](ratinglab/notebook.py) |
 | **Loop** | Tool-use loop with an experiment budget, diagnosis budget, dollar cap, and a self-check: the final report is sent back until every number in it is real | [ratinglab/agent.py](ratinglab/agent.py) |
-| **Guardrails** | Age-blind rule language and validator; fairness gate; claim checker (no invented numbers, no "FIDE adopted", no "proves"); one-shot locked holdout; spend confirmation; Ctrl-C or `STOP` file halts it | [ratinglab/rules.py](ratinglab/rules.py), [ratinglab/guard.py](ratinglab/guard.py) |
+| **Guardrails** | Rule language without protected inputs (validator rejects them); fairness gate; claim checker (no invented numbers, no "FIDE adopted", no "proves"); one-shot locked holdout; spend confirmation; Ctrl-C or `STOP` file halts it | [ratinglab/rules.py](ratinglab/rules.py), [ratinglab/guard.py](ratinglab/guard.py) |
 | **Baseline** | Random search with the same budget and the same gates, so the holdout shows whether the agent's reasoning beats a for-loop | [ratinglab/baseline.py](ratinglab/baseline.py) |
 
-**Train/test split.** The agent searches on seasons 2015-16 to 2022-23. Seasons 2023-24 to 2025-26 are locked in code (`HoldoutLocked`). After the agent finishes, the harness scores its pick on them exactly once, alongside FIDE's rules, the age-blind table fix from the original research, and the random-search pick.
+**Train/test split.** The agent searches on seasons 2015-16 to 2022-23. Seasons 2023-24 to 2025-26 are locked in code (`HoldoutLocked`). After the agent finishes, the harness scores its pick on them exactly once, alongside FIDE's rules, the table-only fix from the original research (the part that uses no personal traits), and the random-search pick.
 
 ## How we checked it for bias
 
@@ -129,7 +129,7 @@ Other model transports (same harness, tools and guardrails; only the model call 
 - **Models:** every recorded run used **`openai/gpt-oss-120b` on Groq** (OpenAI-compatible API, through `ratinglab/oai_backend.py`). The harness also supports Claude Opus 5.5 (`claude-opus-5-5`) through the Anthropic Python SDK (the default backend) and the local Claude Code CLI. We had no Anthropic API key during the event, so those paths are tested with stubs only.
 - **Demo video:** rendered by code (`video/make_video.py`: Playwright records the live page, macOS `say` voice, ffmpeg).
 - **Libraries:** `anthropic`, `httpx`, `python-dotenv`, `pytest`, `playwright` (video only). The replay itself is plain Python.
-- **Research and data:** [Nipun Anand's fide-rating-research](https://github.com/nipuncanyou/fide-rating-research), used with his permission. Its public data loaders are imported from his checkout, never copied. Our replay re-implements his difference-replay method with a new, age-blind rule language. Games come from The Week in Chess and monthly lists from FIDE. The game data is **not** in this repo and is not published; the live page shows aggregate results only.
+- **Research and data:** [Nipun Anand's fide-rating-research](https://github.com/nipuncanyou/fide-rating-research), used with his permission. Its public data loaders are imported from his checkout, never copied. Our replay re-implements his difference-replay method with a new rule language that takes no personal traits as inputs, plus group-by-group fairness checks. Games come from The Week in Chess and monthly lists from FIDE. The game data is **not** in this repo and is not published; the live page shows aggregate results only.
 
 Everything in this repo was written on 2 Dec 2026 during the buildathon, after the start commit. Nothing here is endorsed by FIDE.
 

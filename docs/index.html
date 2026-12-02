@@ -80,7 +80,7 @@ main>h1+.lede{font-size:clamp(1.15rem,2.2vw,1.4rem);line-height:1.45;color:var(-
 <main>
 <div class="kicker">RTY Buildathon #2 · Track 02 Research · roadtoycmu</div>
 <h1>Rating Lab</h1>
-<p class="lede">An AI research agent that looks for a better chess rating rule, tests every idea on 1.5 million real games, and is not allowed to treat players differently by age, sex or nationality.</p>
+<p class="lede">An AI research agent that looks for a better chess rating rule and tests every idea on 1.5 million real games. Age, sex and nationality matter: juniors are under-rated and older players over-rated. So the agent may not use them to treat players differently, and every rule is checked group by group to make sure no age group, sex or federation ends up worse off.</p>
 
 <div class="est">
 <a class="est-btn" href="estimator.html">Estimate your FIDE rating <span aria-hidden="true">→</span></a>
@@ -92,14 +92,14 @@ main>h1+.lede{font-size:clamp(1.15rem,2.2vw,1.4rem);line-height:1.45;color:var(-
 <h2>Why this needs an agent</h2>
 <div class="card">
 <p style="margin-top:0">FIDE ratings decide seeding, titles, prize money and national team places for about a million players. The current rules are known to be off. The expected-score table overstates rating gaps, fast-improving players are underrated, and players returning from long breaks are mis-rated. Rating bodies change rules rarely, and mostly on intuition.</p>
-<p>The best published fixes use <b>age</b>, such as junior bonuses and age-based return penalties. That treats people differently by who they are. Rating Lab asks a harder question: <b>can results, rating level and time away alone fix the same problems?</b> Answering that takes many rounds of hypothesis, test and diagnosis against real data. It is open-ended research, not a single prompt.</p>
+<p>The best published fixes use <b>age</b>, such as junior bonuses and age-based return penalties. Age clearly matters here, but a rule that hands out points by birth year treats one 16-year-old like every other. Rating Lab asks a harder question: <b>can the agent fix the junior and senior error without being told anyone's age, by reading how each player actually performs?</b> Every rule is then checked against every age group, sex and federation, so none ends up worse off. Answering that takes many rounds of hypothesis, test and diagnosis against real data. It is open-ended research, not a single prompt.</p>
 </div>
 
 <h2>How the harness works</h2>
 <div class="loop">
 <div class="card"><h3>1 · Memory</h3><p>Reads the lab notebook (every experiment so far) and lessons left by earlier runs.</p></div>
 <div class="card"><h3>2 · Diagnose</h3><p>Asks where predictions still miss: by rating band, time away, recent form.</p></div>
-<div class="card"><h3>3 · Hypothesise</h3><p>Writes one hypothesis and a rule in a small, age-blind rule language.</p></div>
+<div class="card"><h3>3 · Hypothesise</h3><p>Writes one hypothesis and a rule in a small rule language that reads results, rating level and time away; it is checked against every age group, sex and federation.</p></div>
 <div class="card"><h3>4 · Test</h3><p>The harness replays 1.5M games month by month and scores 8 search seasons against FIDE.</p></div>
 <div class="card"><h3>5 · Gates</h3><p>Protected inputs are rejected. A fairness gate blocks any rule that miscalibrates an age, sex or federation group.</p></div>
 <div class="card"><h3>6 · Check its own report</h3><p>Every number in the write-up must exist in the notebook, or it is sent back.</p></div>

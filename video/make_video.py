@@ -83,14 +83,14 @@ def beats(f):
                    "||Who earns titles like Grandmaster||Who wins prize money and gets into tournaments||Who plays for their country"),
              min=6.5),
         dict(card=("The problem", "The number is often wrong",
-                   "||Young players improve faster than their rating can keep up||Players returning from a long break get the wrong number"
+                   "||Young players are under-rated and older players over-rated||Players returning from a long break get the wrong number"
                    "||The rules behind it change rarely, mostly on gut feeling"), min=7.5),
         dict(card=("What we built", "Rating Lab",
                    "An AI agent that does the research itself. It invents new rating rules and tests every one on "
                    "<b>1.5 million real games</b>, then recommends the best one."), min=6.5),
         dict(card=("What makes it different", "Tested, not guessed",
                    "||Every idea is replayed month by month on a decade of real games||The final rule is judged on games the agent never saw"
-                   "||Fair to everyone: no rule passes if it hurts any group of players"), min=8),
+                   "||Age, sex and nationality matter, so every rule is checked group by group and none may treat people differently by them"), min=8),
         dict(card=("Why this is hard", "An AI doing research can fool itself",
                    "||Try enough ideas and one looks good by pure luck||A rule can get more accurate while quietly hurting one group"
                    "||A report can quote numbers that aren't real"), min=8),
