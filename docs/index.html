@@ -6,8 +6,8 @@
 <title>Rating Lab</title>
 <meta name="description" content="An AI research agent that searches for fairer, more accurate chess rating rules, tested on 1.5M real games. roadtoycmu">
 <style>
-:root{--bg:#f7f6f2;--card:#fff;--ink:#1d1d1b;--muted:#6b6a65;--line:#e3e1da;--accent:#2f5d50;--good:#2f7d4f;--bad:#b3452f;--warn:#a87412;--mono:ui-monospace,SFMono-Regular,Menlo,monospace;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#141513;--card:#1d1f1c;--ink:#ecebe6;--muted:#a3a29b;--line:#30322e;--accent:#8fc4b2;--good:#7cc79a;--bad:#ec8b74;--warn:#e2b65a;color-scheme:dark}}
+:root{--bg:#f7f6f2;--card:#fff;--ink:#1d1d1b;--muted:#6b6a65;--line:#e3e1da;--accent:#2f5d50;--good:#2f7d4f;--bad:#b3452f;--warn:#a87412;--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--s1:#2a78d6;--s2:#eb6834;--grid:#e3e1da;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#141513;--card:#1d1f1c;--ink:#ecebe6;--muted:#a3a29b;--line:#30322e;--accent:#8fc4b2;--good:#7cc79a;--bad:#ec8b74;--warn:#e2b65a;--s1:#3987e5;--s2:#d95926;--grid:#30322e;color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;padding:0 16px}
 main{max-width:1000px;margin:0 auto;padding-block:40px 80px}
@@ -41,6 +41,13 @@ button.primary{background:var(--accent);color:var(--bg);border-color:var(--accen
 .note{color:var(--muted);font-size:.9rem}
 blockquote{margin:0;padding:14px 18px;border-left:3px solid var(--accent);background:var(--card);border-radius:0 10px 10px 0;white-space:pre-wrap}
 a{color:var(--accent)}
+#tip{position:fixed;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.85rem;box-shadow:0 4px 14px rgba(0,0,0,.12);max-width:320px;z-index:9}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.88rem;color:var(--muted);margin:4px 0 8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.catch{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.catch .card{border-left:3px solid var(--bad)}
+.catch .card b{display:block;margin-bottom:4px}
+.catch pre{white-space:pre-wrap;word-break:break-word;font:12.5px/1.4 var(--mono);margin:6px 0 0;color:var(--muted)}
 footer{margin-top:60px;color:var(--muted);font-size:.85rem}
 </style>
 </head>
@@ -88,6 +95,14 @@ footer{margin-top:60px;color:var(--muted);font-size:.85rem}
 
 <div class="card" id="verdict" style="margin-top:12px" hidden></div>
 
+<h2>Agent vs random search, more than once</h2>
+<p class="note">One run against one random seed proves nothing. Each dot below is one complete search with the same 12-experiment budget and the same fairness gate, scored once on the hidden seasons. Further left is more accurate than FIDE.</p>
+<div class="card" id="studycard"><p class="note">Study not published yet.</p></div>
+
+<h2>Guardrails in action</h2>
+<p class="note">Real catches from the recorded run and the rule sweep, not hypotheticals.</p>
+<div class="catch" id="catches"></div>
+
 <h2>The agent's final report</h2>
 <div id="report"><p class="note">No run published yet.</p></div>
 
@@ -114,6 +129,7 @@ footer{margin-top:60px;color:var(--muted);font-size:.85rem}
 Built at RTY Buildathon #2 (2 Dec 2026) by team SlopMaxxer's: Aditya Sharma and Ayush Kakkar. The harness is model-agnostic (Anthropic API, Groq/OpenAI-compatible APIs, or the Claude Code CLI); the recorded run on this page used <b id="modelname">–</b>. The research method and data come from <a href="https://github.com/nipuncanyou/fide-rating-research">Nipun Anand's fide-rating-research</a>, used with his permission. The game data (The Week in Chess) is not published here; this page shows aggregate results only. Nothing here is endorsed by FIDE. Code: <a href="https://github.com/shinnyminny/RTY-2-SlopMaxxers">github.com/shinnyminny/RTY-2-SlopMaxxers</a>.
 </footer>
 </main>
+<div id="tip" hidden></div>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -139,6 +155,7 @@ function tryPanel(grid){
   ["#dv","#kf","#rt"].forEach(s=>$(s).addEventListener("input",upd)); upd();
 }
 function render(d){
+  catches(d);
   const nb=d.notebook||[], ok=nb.filter(e=>e.status==="ok"), rej=nb.filter(e=>e.status!=="ok");
   const fin=d.final||{}, h=d.holdout||[];
   const agentH=h.find(e=>e.who==="agent");
@@ -186,6 +203,42 @@ function render(d){
   let timer=null;
   $("#all").onclick=()=>{clearInterval(timer);feed.innerHTML=items.join("");};
   $("#play").onclick=()=>{clearInterval(timer);feed.innerHTML="";let i=0;timer=setInterval(()=>{if(i>=items.length)return clearInterval(timer);feed.insertAdjacentHTML("beforeend",items[i++]);feed.scrollTop=feed.scrollHeight;},900);};
+}
+
+fetch("data/study.json").then(r=>r.ok?r.json():null).then(d=>{if(d&&d.rows.length)studyChart(d)}).catch(()=>{});
+function studyChart(d){
+  const rows=[["agent","Agent (Groq gpt-oss-120b)","var(--s1)"],["random search","Random search","var(--s2)"]];
+  const xs=d.rows.map(r=>r.holdout_pct); const lo=Math.min(-1.6,...xs)-0.05, hi=0.1;
+  const W=760,H=170,L=170,R=20,T=24,rowH=52;
+  const x=v=>L+(v-lo)/(hi-lo)*(W-L-R);
+  let g="";
+  for(let t=Math.ceil(lo*4)/4;t<=hi+1e-9;t+=0.25){g+=`<line x1="${x(t)}" x2="${x(t)}" y1="${T-6}" y2="${T+rowH*2}" stroke="var(--grid)" stroke-width="1"/><text x="${x(t)}" y="${T+rowH*2+16}" font-size="11" text-anchor="middle" fill="var(--muted)">${t.toFixed(2)}%</text>`;}
+  g+=`<line x1="${x(0)}" x2="${x(0)}" y1="${T-10}" y2="${T+rowH*2}" stroke="var(--muted)" stroke-width="1.5"/><text x="${x(0)}" y="${T-12}" font-size="11" text-anchor="middle" fill="var(--muted)">FIDE</text>`;
+  g+=`<line x1="${x(-0.997)}" x2="${x(-0.997)}" y1="${T-6}" y2="${T+rowH*2}" stroke="var(--muted)" stroke-dasharray="3 3"/><text x="${x(-0.997)}" y="${T-12}" font-size="11" text-anchor="middle" fill="var(--muted)">table fix</text>`;
+  const pts=[];
+  rows.forEach(([who,label,col],i)=>{
+    const cy=T+rowH*i+rowH/2, rs=d.rows.filter(r=>r.who===who), grp=d.groups[who];
+    g+=`<text x="${L-12}" y="${cy+4}" font-size="13" text-anchor="end" fill="var(--ink)">${label}</text>`;
+    if(grp)g+=`<line x1="${x(grp.mean)}" x2="${x(grp.mean)}" y1="${cy-16}" y2="${cy+16}" stroke="var(--ink)" stroke-width="2"/>`;
+    rs.forEach((r,j)=>{const k=pts.length;pts.push(r);g+=`<circle data-k="${k}" cx="${x(r.holdout_pct)}" cy="${cy+((j%3)-1)*6}" r="6" fill="${col}" stroke="var(--card)" stroke-width="2" style="cursor:pointer"/><circle data-k="${k}" cx="${x(r.holdout_pct)}" cy="${cy+((j%3)-1)*6}" r="13" fill="transparent"/>`;});
+  });
+  const legend=rows.map(([w,l,c])=>{const gr=d.groups[w];return gr?`<span><i style="background:${c}"></i>${l}: mean ${pct(gr.mean)} over ${gr.n} run${gr.n>1?"s":""} (best ${pct(gr.best)}, worst ${pct(gr.worst)})</span>`:""}).join("");
+  $("#studycard").innerHTML=`<div class="legend">${legend}<span>│ = mean</span></div><div class="scroll"><svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:560px" role="img" aria-label="Hidden-season Brier change for each agent run and random seed">${g}</svg></div>
+  <details><summary class="note">Table view</summary><table><tr><th>Search</th><th>Rule</th><th>Search seasons</th><th>Hidden seasons</th><th>Fair</th></tr>${d.rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${rule(r.rule)}</td><td class="num">${pct(r.search_pct)}</td><td class="num">${pct(r.holdout_pct)}</td><td>${r.fair?"pass":"fail"}</td></tr>`).join("")}</table></details>`;
+  const tip=$("#tip");
+  $("#studycard svg").addEventListener("mousemove",e=>{const k=e.target.dataset&&e.target.dataset.k;if(k==null){tip.hidden=true;return;}const r=pts[k];
+    tip.innerHTML=`<b>${esc(r.name)}</b><br>hidden seasons: ${pct(r.holdout_pct)} (${r.seasons_better}/3 better)<br>search seasons: ${pct(r.search_pct)}<br>${rule(r.rule)}`;tip.hidden=false;tip.style.left=(e.clientX+14)+"px";tip.style.top=(e.clientY+14)+"px";});
+  $("#studycard svg").addEventListener("mouseleave",()=>tip.hidden=true);
+}
+function catches(d){
+  const nb=d.notebook||[], ev=d.events||[], out=[];
+  nb.filter(e=>e.status!=="ok").forEach(e=>out.push(["Protected input rejected",`${JSON.stringify(e.rule)}\n${e.error}`]));
+  nb.filter(e=>e.status==="ok"&&!e.result.fairness.passed).forEach(e=>out.push([`Fairness gate blocked experiment ${e.id}`,`${JSON.stringify(e.rule)}\nsearch Brier ${pct(e.result.brier_vs_fide_pct)}, but: ${e.result.fairness.failures.map(f=>f.group+" +"+f.change_pp+"pp").join(", ")}`]));
+  ev.filter(e=>e.kind==="submit"&&e.problems&&e.problems.length).forEach(e=>out.push(["Report sent back",e.problems.join("\n")]));
+  ev.filter(e=>e.kind==="duplicate").forEach(e=>out.push(["Memory: duplicate not re-run",`${JSON.stringify(e.rule)} = experiment ${e.of}`]));
+  ev.filter(e=>e.kind==="model_error").slice(0,1).forEach(e=>out.push(["Model API failure survived",e.error.slice(0,160)+"\n→ notebook kept, run resumed"]));
+  out.push(["Rule sweep: accuracy alone would mislead","The 6 most accurate of 54 rules all used return-from-break penalties, and all 6 failed the fairness gate."]);
+  $("#catches").innerHTML=out.slice(0,9).map(([t,b])=>`<div class="card"><b>${esc(t)}</b><pre>${esc(b)}</pre></div>`).join("");
 }
 function evHtml(e){
   switch(e.kind){

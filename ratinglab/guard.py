@@ -47,7 +47,7 @@ def _matches(x, vals):
     return False
 
 
-def check_report(report, notebook, chosen_id, extra_numbers=()):
+def check_report(report, notebook, chosen_id, extra_numbers=(), diag_values=()):
     problems = []
     ids = {e["id"] for e in notebook}
     if chosen_id not in ids:
@@ -72,4 +72,61 @@ def check_report(report, notebook, chosen_id, extra_numbers=()):
     if bad:
         problems.append("Report quotes numbers no experiment produced: " + ", ".join(sorted(set(bad))[:8])
                         + ". Only quote numbers from the notebook, or say you're unsure.")
+    problems += check_meaning(report, notebook, diag_values)
+    return problems
+
+
+HYPH = "[-‐‑‒– ]?"
+OVER = re.compile(rf"over{HYPH}(rat|predict|estimat)", re.I)
+UNDER = re.compile(rf"under{HYPH}(rat|predict|estimat)", re.I)
+PP_UNIT = re.compile(r"^\s*(percentage[\s  -]*points?|pp\b)", re.I)
+
+
+def _sentences(text):
+    return re.split(r"(?<=[.!?;])\s+", text)
+
+
+def check_meaning(report, notebook, diag_values=()):
+    """Numbers can be real and still be misread. Catch the two misreadings we have seen:
+    Brier changes (percent) written as percentage points, and calibration misses with the wrong
+    direction (a positive miss means players score MORE than expected, i.e. UNDER-rated)."""
+    problems = []
+    brier = set()
+    for e in notebook:
+        r = e.get("result") or {}
+        if "brier_vs_fide_pct" in r:
+            brier.add(round(abs(r["brier_vs_fide_pct"]), 3))
+            for b in r.get("by_season", []):
+                brier.add(round(abs(b["brier_vs_fide_pct"]), 3))
+    pp_vals = {round(abs(v), 3) for v in diag_values}
+    for m in NUM.finditer(report):
+        raw = m.group(0).replace("−", "-").rstrip("%").lstrip("+-")
+        x = round(float(raw), 3)
+        if "." not in raw or x in pp_vals:
+            continue
+        if any(abs(x - b) <= 0.0051 for b in brier) and PP_UNIT.match(report[m.end():m.end() + 25]):
+            problems.append(f"Units: {m.group(0)} is a Brier change in PERCENT relative to FIDE, not percentage points.")
+            break
+    signed = [float(v) for v in diag_values]
+    for sent in _sentences(report):
+        over, under = OVER.search(sent), UNDER.search(sent)
+        if not (over or under):
+            continue
+        for m in NUM.finditer(sent):
+            tok = m.group(0).replace("−", "-").rstrip("%")
+            try:
+                x = float(tok)
+            except ValueError:
+                continue
+            hits = [v for v in signed if abs(abs(v) - abs(x)) <= 0.0051]
+            if not hits:
+                continue
+            if over and not under and all(v > 0 for v in hits):
+                problems.append(f"Direction: {m.group(0)} is a positive miss (players score MORE than expected), "
+                                "which means UNDER-rated, but the sentence says over-rated.")
+                break
+            if under and not over and all(v < 0 for v in hits):
+                problems.append(f"Direction: {m.group(0)} is a negative miss (players score LESS than expected), "
+                                "which means OVER-rated, but the sentence says under-rated.")
+                break
     return problems

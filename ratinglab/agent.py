@@ -111,6 +111,8 @@ class Lab:
         self.final = None
         self.stop_file = os.path.join(run_dir, "STOP")
         self.seen_numbers = set()  # numbers the agent was shown by diagnose; quotable in the report
+        self.diag_values = set()   # signed calibration misses, for the direction check
+        self.pick_warned = False
 
     # ---------------- tools ----------------
     def t_read_notebook(self, _):
@@ -132,6 +134,7 @@ class Lab:
         self.nb.log("diagnose", rule=rule, rows=rows)
         for r in rows:
             self.seen_numbers.update(x for x in (r["n"], r["fide_miss_pp"], r["rule_miss_pp"]) if x is not None)
+            self.diag_values.update(x for x in (r["fide_miss_pp"], r["rule_miss_pp"]) if x)
         lines = [f"{r['dim']} {r['bucket']}: FIDE {r['fide_miss_pp']:+.2f} -> rule {r['rule_miss_pp']:+.2f} pp (n={r['n']:,})"
                  for r in rows if r["dim"] != "rating gap"]
         return {"rule": rule, "misses": lines,
@@ -169,10 +172,18 @@ class Lab:
         report = str(inp.get("report", ""))
         lessons = [str(x) for x in inp.get("lessons", [])][:4]
         ok = [e for e in self.nb.entries if e["status"] == "ok"]
-        problems = guard.check_report(report, ok, eid, self.seen_numbers)
+        problems = guard.check_report(report, ok, eid, self.seen_numbers, self.diag_values)
         chosen = next((e for e in ok if e["id"] == eid), None)
         if chosen and not chosen["result"]["fairness"]["passed"]:
             problems.append(f"Experiment {eid} failed the fairness gate; it can't be recommended.")
+        fair_ok = [e for e in ok if e["result"]["fairness"]["passed"]]
+        best = min(fair_ok, key=lambda e: e["result"]["brier_vs_fide_pct"]) if fair_ok else None
+        if (chosen and best and not self.pick_warned and best["id"] != eid and
+                best["result"]["brier_vs_fide_pct"] < chosen["result"]["brier_vs_fide_pct"] - 0.02):
+            self.pick_warned = True  # reflection check: asked once, the agent may keep its pick with a reason
+            problems.append(f"Reflection: experiment {best['id']} scored better on the search seasons "
+                            f"({best['result']['brier_vs_fide_pct']}%) and also passed fairness. Either pick it, "
+                            "or keep your pick and say in the report why you expect yours to generalise better.")
         if chosen and chosen["result"]["brier_vs_fide_pct"] >= 0 and "no improvement" not in report.lower():
             problems.append("Your pick doesn't beat FIDE on the search seasons. Either pick a rule that does, "
                             "or say plainly in the report that you found no improvement.")

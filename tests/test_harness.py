@@ -227,3 +227,16 @@ def test_openai_compat_backend_round_trip(bench, tmp_path, monkeypatch):
     assert second[-1]["role"] == "tool" and second[-1]["tool_call_id"] == "c1"     # result went back correctly
     assert second[-2]["tool_calls"][0]["function"]["name"] == "run_experiment"
     assert sent[0]["tools"][0]["function"]["name"] == "read_notebook"
+
+
+def test_meaning_checks_catch_units_and_direction():
+    nb = [{"id": 1, "rule": {"divisor": 500}, "result": {"brier_vs_fide_pct": -1.367, "seasons_better": 8,
+                                                         "by_season": []}}]
+    # the exact two misreadings from the recorded run
+    p = guard.check_report("Experiment 1 reduced the Brier score by 1.367 percentage points.", nb, 1)
+    assert any("Units" in x for x in p)
+    p = guard.check_report("Experiment 1 leaves over-rating of <1800 (+2.11 pp).", nb, 1, {2.11}, {2.11, 3.78})
+    assert any("Direction" in x for x in p)
+    ok = guard.check_report("Experiment 1 cut Brier by 1.367%; the <1800 band is still under-rated (+2.11 pp).",
+                            nb, 1, {2.11}, {2.11})
+    assert ok == []
