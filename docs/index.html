@@ -70,6 +70,18 @@ footer{margin-top:60px;color:var(--muted);font-size:.85rem}
 <div class="card"><h3>8 · Human control</h3><p>Asks before spending money, has a dollar cap, and stops on Ctrl-C or a STOP file.</p></div>
 </div>
 
+<h2>Try a rule yourself</h2>
+<p class="note">54 rules precomputed on the 8 search seasons (1.9M predictions each). Move the controls and see accuracy and fairness change. Return penalties look accurate, but watch the fairness verdict.</p>
+<div class="card" id="try">
+<div class="controls" style="align-items:center">
+<label>Table divisor <input type="range" id="dv" min="0" max="5" value="3"> <b id="dvv">490</b></label>
+<label>K floor under 1800 <select id="kf"><option value="off">off (FIDE)</option><option value="30">30</option><option value="40">40</option></select></label>
+<label>After a break <select id="rt"><option value="off">no change (FIDE)</option><option value="penalty">penalty −40/−80/−120</option><option value="bonus">bonus +20/+40/+60</option></select></label>
+</div>
+<div class="grid" id="tryout"><p class="note">Loading…</p></div>
+<div class="scroll" id="trygroups" style="margin-top:12px"></div>
+</div>
+
 <h2>Result on the hidden seasons</h2>
 <p class="note">Scored once, after the agent finished, on 2023-24 to 2025-26. Negative Brier change means more accurate than FIDE.</p>
 <div class="card scroll" id="leader"><p class="note">No run published yet.</p></div>
@@ -107,6 +119,23 @@ const pct=v=>v==null?"–":(v>0?"+":"")+Number(v).toFixed(3)+"%";
 const cls=v=>v<0?"good":v>0?"bad":"";
 const rule=r=>`<code>${esc(JSON.stringify(r))}</code>`;
 fetch("data/run.json").then(r=>r.ok?r.json():null).then(d=>{if(d)render(d)}).catch(()=>{});
+fetch("data/rules_grid.json").then(r=>r.ok?r.json():null).then(g=>{if(g)tryPanel(g)}).catch(()=>{});
+function tryPanel(grid){
+  const DV=[400,430,460,490,520,550];
+  const upd=()=>{
+    const dv=DV[+$("#dv").value]; $("#dvv").textContent=dv;
+    const r=grid.find(x=>x.divisor===dv&&x.k_floor===$("#kf").value&&x.returns===$("#rt").value);
+    if(!r)return;
+    $("#tryout").innerHTML=[[`<span class="${cls(r.brier_vs_fide_pct)}">${pct(r.brier_vs_fide_pct)}</span>`,"Brier vs FIDE (search seasons)"],
+      [`${r.seasons_better}/8`,"seasons more accurate"],
+      [r.fair?'<span class="good">pass</span>':'<span class="bad">blocked</span>',"fairness gate"]]
+      .map(([b,s])=>`<div class="card stat"><b>${b}</b><span>${s}</span></div>`).join("");
+    const rows=[...r.groups].sort((a,b)=>b.change_pp-a.change_pp).slice(0,6);
+    $("#trygroups").innerHTML=`<table><tr><th>Group (most affected first)</th><th>FIDE error</th><th>This rule</th><th>Change in |error|</th></tr>`+
+      rows.map(g=>`<tr><td>${esc(g.attribute)}: ${esc(g.group)}</td><td class="num">${g.fide_error_pp.toFixed(2)}</td><td class="num">${g.rule_error_pp.toFixed(2)}</td><td class="num ${g.change_pp>0.25?"bad":cls(g.change_pp)}">${g.change_pp>0?"+":""}${g.change_pp.toFixed(2)} pp</td></tr>`).join("")+`</table>`;
+  };
+  ["#dv","#kf","#rt"].forEach(s=>$(s).addEventListener("input",upd)); upd();
+}
 function render(d){
   const nb=d.notebook||[], ok=nb.filter(e=>e.status==="ok"), rej=nb.filter(e=>e.status!=="ok");
   const fin=d.final||{}, h=d.holdout||[];
