@@ -32,7 +32,7 @@ def pick_perf(perfs, model=None):
     With a model, try fitted time controls from lowest to highest test error."""
     order = PERF_ORDER
     if model:
-        order = sorted((p for p in PERF_ORDER if p in model["perfs"]),
+        order = sorted(model["perfs"],
                        key=lambda p: model["perfs"][p]["test_mae"])
     for p in order:
         d = perfs.get(p) or {}

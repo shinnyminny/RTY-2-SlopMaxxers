@@ -43,8 +43,9 @@ def test_predict_returns_a_range():
     assert lo < mid < hi
 
 
-def test_published_model_is_aggregate_only():
-    path = ROOT / "docs" / "data" / "estimator_model.json"
+@pytest.mark.parametrize("name", ["estimator_model.json", "estimator_model_chesscom.json"])
+def test_published_model_is_aggregate_only(name):
+    path = ROOT / "docs" / "data" / name
     if not path.exists():
         pytest.skip("model not fitted yet")
     data = json.loads(path.read_text())
@@ -60,3 +61,17 @@ def test_pick_perf_prefers_most_accurate_model():
     model = {"perfs": {"classical": {"test_mae": 300}, "blitz": {"test_mae": 100}}}
     perfs = {"classical": {"rating": 1800, "games": 50}, "blitz": {"rating": 1700, "games": 50}}
     assert pick_perf(perfs, model) == ("blitz", 1700, 50)
+
+
+def test_chesscom_loader_keeps_only_ratings(tmp_path, monkeypatch):
+    import fit
+    row = {"fide": 1800, "country": "https://api.chess.com/pub/country/IN", "title": "FM",
+           "chess_rapid": {"last": {"rating": 1900, "rd": 50}, "record": {"win": 30, "loss": 10, "draw": 5}},
+           "chess_blitz": {"last": {"rating": 1700, "rd": 200}, "record": {"win": 5, "loss": 5, "draw": 0}}}
+    f = tmp_path / "cc.ndjson"
+    f.write_text(json.dumps(row) + "\n")
+    monkeypatch.setattr(fit, "CC_STATS", f)
+    (r,) = fit.load_chesscom()
+    assert set(r) == {"fide", "perfs"}
+    assert r["perfs"]["rapid"] == {"rating": 1900, "games": 45, "prov": False}
+    assert r["perfs"]["blitz"]["prov"] is True

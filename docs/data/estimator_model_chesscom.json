@@ -1,0 +1,28 @@
+{
+ "generated": "2026-12-02",
+ "n_players_with_fide": 28,
+ "games_edges": [
+  100,
+  500
+ ],
+ "min_games": 20,
+ "fide_range": [
+  1000,
+  2900
+ ],
+ "inputs": [
+  "perf",
+  "rating",
+  "games"
+ ],
+ "split": "random 75/25 per time control, seed 7",
+ "source": "Chess.com Published-Data API; FIDE rating is self-reported on Chess.com stats, unverified. 'Provisional' here means rating deviation above 150.",
+ "site": "chesscom",
+ "perfs": {},
+ "thin": {
+  "rapid": 15,
+  "blitz": 19,
+  "daily": 23
+ },
+ "max_rd": 150
+}

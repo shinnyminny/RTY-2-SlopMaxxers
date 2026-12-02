@@ -11,8 +11,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from model import PERF_ORDER, MIN_GAMES, FIDE_RANGE, bucket, predict  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-USERS = ROOT / ".cache" / "estimator" / "users.ndjson"
+CACHE = ROOT / ".cache" / "estimator"
+USERS = CACHE / "users.ndjson"
+CC_STATS = CACHE / "cc_stats.ndjson"
 OUT = ROOT / "docs" / "data" / "estimator_model.json"
+OUT_CC = ROOT / "docs" / "data" / "estimator_model_chesscom.json"
+CC_PERFS = {"rapid": "chess_rapid", "blitz": "chess_blitz", "daily": "chess_daily"}
+CC_MAX_RD = 150   # Chess.com has no "provisional" flag; a high rating deviation means the same
 GAMES_EDGES = [100, 500]          # reliability buckets: <100, 100-499, 500+ games
 BANDS = [(1000, 1400), (1400, 1800), (1800, 2200), (2200, 2900)]
 SEED = 7
@@ -37,6 +42,27 @@ def load():
         # Keep ONLY ratings + game counts; everything else is dropped here.
         perfs = {p: {k: (u.get("perfs") or {}).get(p, {}).get(k) for k in ("rating", "games", "prov")}
                  for p in PERF_ORDER}
+        rows.append({"fide": fide, "perfs": perfs})
+    return rows
+
+
+def load_chesscom():
+    rows = []
+    if not CC_STATS.exists():
+        return rows
+    for line in CC_STATS.open():
+        s = json.loads(line)
+        fide = s.get("fide")
+        if not isinstance(fide, int) or not FIDE_RANGE[0] <= fide <= FIDE_RANGE[1]:
+            continue
+        perfs = {}
+        for p, key in CC_PERFS.items():
+            d = s.get(key) or {}
+            rec = d.get("record") or {}
+            last = d.get("last") or {}
+            perfs[p] = {"rating": last.get("rating"),
+                        "games": sum(rec.get(k, 0) for k in ("win", "loss", "draw")),
+                        "prov": (last.get("rd") or 999) > CC_MAX_RD}
         rows.append({"fide": fide, "perfs": perfs})
     return rows
 
@@ -94,23 +120,31 @@ def fit_perf(rows, perf, rng):
             "by_band": bands}, len(pts)
 
 
-def main():
-    rows = load()
+def main(source="lichess"):
+    if source == "chesscom":
+        rows, perf_order, out_path = load_chesscom(), list(CC_PERFS), OUT_CC
+        src = ("Chess.com Published-Data API; FIDE rating is self-reported on Chess.com stats, unverified. "
+               f"'Provisional' here means rating deviation above {CC_MAX_RD}.")
+    else:
+        rows, perf_order, out_path = load(), list(PERF_ORDER), OUT
+        src = "Lichess public API; FIDE rating is self-reported in Lichess profiles, unverified"
     rng = random.Random(SEED)
     out = {"generated": str(date.today()), "n_players_with_fide": len(rows),
            "games_edges": GAMES_EDGES, "min_games": MIN_GAMES, "fide_range": list(FIDE_RANGE),
            "inputs": ["perf", "rating", "games"], "split": "random 75/25 per time control, seed 7",
-           "source": "Lichess public API; FIDE rating is self-reported in Lichess profiles, unverified",
+           "source": src, "site": source,
            "perfs": {}, "thin": {}}
-    for perf in PERF_ORDER:
+    if source == "chesscom":
+        out["max_rd"] = CC_MAX_RD
+    for perf in perf_order:
         m, n = fit_perf(rows, perf, rng)
         if m:
             out["perfs"][perf] = m
         else:
             out["thin"][perf] = n
-    OUT.write_text(json.dumps(out, indent=1))
+    out_path.write_text(json.dumps(out, indent=1))
     print(json.dumps({k: (v if k != "perfs" else {p: {kk: m[kk] for kk in ("n_pairs", "a", "b", "test_mae", "baseline_mae_identity", "test_coverage_80", "median_interval_width")} for p, m in v.items()}) for k, v in out.items()}, indent=1))
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1] if len(sys.argv) > 1 else "lichess")

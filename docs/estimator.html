@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Lichess to FIDE Estimate</title>
-<meta name="description" content="Estimate a FIDE rating range from your own Lichess account. An estimate from self-reported data, not an official rating.">
+<title>Online to FIDE Estimate</title>
+<meta name="description" content="Estimate a FIDE rating range from your own Lichess or Chess.com account. An estimate from self-reported data, not an official rating.">
 <style>
 :root{--bg:#f7f6f2;--card:#fff;--ink:#1d1d1b;--muted:#6b6a65;--line:#e3e1da;--accent:#2f5d50;--good:#2f7d4f;--bad:#b3452f;--warn:#a87412;--mono:ui-monospace,SFMono-Regular,Menlo,monospace;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#141513;--card:#1d1f1c;--ink:#ecebe6;--muted:#a3a29b;--line:#30322e;--accent:#8fc4b2;--good:#7cc79a;--bad:#ec8b74;--warn:#e2b65a;color-scheme:dark}}
@@ -28,6 +28,7 @@ td.num{font-family:var(--mono);white-space:nowrap}
 form{display:flex;gap:8px;flex-wrap:wrap}
 input{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);flex:1 1 200px;min-width:0}
 button{font:inherit;padding:8px 16px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--bg);cursor:pointer}
+.site{display:flex;gap:14px;align-items:center;flex:0 0 auto}.site label{display:flex;gap:5px;align-items:center;cursor:pointer}.site input{flex:none;min-width:0;margin:0}
 .range{font:700 clamp(2rem,7vw,3rem)/1.1 var(--mono);letter-spacing:-.03em;margin:.2em 0}
 .note{color:var(--muted);font-size:.9rem}
 ul.caveats{padding-left:1.2em}ul.caveats li{margin:.3em 0}
@@ -38,104 +39,138 @@ footer{margin-top:60px;color:var(--muted);font-size:.85rem}
 <body>
 <main>
 <div class="kicker">Rating Lab · side project</div>
-<h1>Estimate your FIDE rating from your Lichess account</h1>
-<p class="lede">Type your <b>own</b> Lichess username. Your browser asks Lichess for your public ratings and applies a small model fitted on players who list a FIDE rating in their Lichess profile. You get a <b>range</b>, not a number. It is an estimate, never an official rating.</p>
+<h1>Estimate your FIDE rating from your Lichess or Chess.com account</h1>
+<p class="lede">Pick your site and type your <b>own</b> username. Your browser asks that site for your public ratings and applies a small model fitted on players who list a FIDE rating on that site. You get a <b>range</b>, not a number. It is an estimate, never an official rating.</p>
 
 <div class="card">
 <form id="f">
-<input id="u" placeholder="your Lichess username" autocomplete="off" spellcheck="false" aria-label="Lichess username" maxlength="30">
+<div class="site" role="radiogroup" aria-label="Site">
+<label><input type="radio" name="site" value="lichess" checked> Lichess</label>
+<label><input type="radio" name="site" value="chesscom"> Chess.com</label>
+</div>
+<input id="u" placeholder="your username" autocomplete="off" spellcheck="false" aria-label="Username" maxlength="30">
 <button type="submit">Estimate</button>
 </form>
-<p class="note">Nothing is stored or sent anywhere except the one request from your browser to lichess.org. Only your ratings and game counts are used: never your country, flag, title, name or age.</p>
+<p class="note">Nothing is stored or sent anywhere except the one request from your browser to lichess.org or api.chess.com. Only your ratings and game counts are used: never your country, flag, title, name or age.</p>
 <div id="out" hidden></div>
 </div>
 
 <h2>What this is (and is not)</h2>
 <ul class="caveats">
-<li><b>Self-reported, unverified ground truth.</b> The FIDE numbers we learned from are what players typed into their Lichess profile. Some are out of date, rounded or wrong.</li>
+<li><b>Self-reported, unverified ground truth.</b> The FIDE numbers we learned from are what players typed into their Lichess profile or Chess.com stats. Some are out of date, rounded or wrong.</li>
 <li><b>A biased sample.</b> Only players who chose to list a FIDE rating are in it; they are not typical Lichess users. The model may be off for you.</li>
 <li><b>A range, on purpose.</b> The range aims to be an 80% prediction interval. How often it actually contained the real value on held-out players is in the “80% range hit rate” column below.</li>
+<li><b>Two separate models.</b> Lichess and Chess.com ratings are on different scales, so each site has its own model fitted only on that site's players.</li>
 <li><b>Not official.</b> Only FIDE-rated games give a FIDE rating. Do not use this for entries, seeding or anything that matters.</li>
 </ul>
 
 <h2>How the model was built</h2>
 <div id="how" class="note">Loading model…</div>
 
-<footer>Part of <a href="./">Rating Lab</a> by team SlopMaxxers, RTY Buildathon #2. Data: <a href="https://lichess.org/api">Lichess public API</a>. Only aggregate model numbers are published; no usernames or per-player rows.</footer>
+<footer>Part of <a href="./">Rating Lab</a> by team SlopMaxxers, RTY Buildathon #2. Data: <a href="https://lichess.org/api">Lichess public API</a> and the <a href="https://www.chess.com/news/view/published-data-api">Chess.com Published-Data API</a>. Only aggregate model numbers are published; no usernames or per-player rows.</footer>
 </main>
 <script>
 (function(){
-  const PERF_ORDER = ["classical","rapid","blitz"];
-  let M = null;
+  const SITES = {
+    lichess: {label: "Lichess", file: "data/estimator_model.json"},
+    chesscom: {label: "Chess.com", file: "data/estimator_model_chesscom.json"}
+  };
+  const MODELS = {};
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const site = () => document.querySelector('input[name=site]:checked').value;
 
   function bucket(g, edges){ for (let i=0;i<edges.length;i++) if (g < edges[i]) return i; return edges.length; }
   // Inputs: time control, rating, game count. Nothing else is read.
-  function predict(perf, rating, games){
+  function predict(M, perf, rating, games){
     const m = M.perfs[perf], mid = m.a + m.b*rating, q = m.intervals[bucket(games, M.games_edges)];
     const c = x => Math.round(Math.max(M.fide_range[0], Math.min(M.fide_range[1], x)));
     return [c(mid+q.lo), c(mid), c(mid+q.hi)];
   }
-  function pickPerf(perfs){
+  function pickPerf(M, perfs){
     // try fitted time controls from lowest to highest test error
-    const order = PERF_ORDER.filter(p => M.perfs[p]).sort((x, y) => M.perfs[x].test_mae - M.perfs[y].test_mae);
+    const order = Object.keys(M.perfs).sort((x, y) => M.perfs[x].test_mae - M.perfs[y].test_mae);
     for (const p of order){
       const d = perfs[p] || {};
-      if (M.perfs[p] && (d.games||0) >= M.min_games && !d.prov && d.rating) return [p, d.rating, d.games];
+      if ((d.games||0) >= M.min_games && !d.prov && d.rating) return [p, d.rating, d.games];
     }
     return null;
   }
-  const reliab = g => g < M.games_edges[0] ? "low (under "+M.games_edges[0]+" games)" : g < M.games_edges[1] ? "medium" : "high ("+M.games_edges[1]+"+ games)";
+  const reliab = (M, g) => g < M.games_edges[0] ? "low (under "+M.games_edges[0]+" games)" : g < M.games_edges[1] ? "medium" : "high ("+M.games_edges[1]+"+ games)";
 
-  function renderHow(){
-    const perfs = Object.keys(M.perfs);
-    let h = `<p>Data: ${M.n_players_with_fide} Lichess players with a self-reported FIDE rating between ${M.fide_range[0]} and ${M.fide_range[1]} (collected ${esc(M.generated)}). Per time control we kept players with at least ${M.min_games} games and a non-provisional rating, split them ${esc(M.split)}, fitted <code>FIDE ≈ a + b × Lichess rating</code> (least squares, refitted after trimming 3-MAD outliers), and set the range from the 10th and 90th percentiles of training errors, separately for players with fewer or more games.</p>`;
+  // Fetch a user's public ratings and reduce them to {perf: {rating, games, prov}} only.
+  async function fetchPerfs(s, name){
+    if (s === "lichess"){
+      const r = await fetch("https://lichess.org/api/user/" + encodeURIComponent(name), {headers:{Accept:"application/json"}});
+      if (!r.ok) return {status: r.status};
+      const u = await r.json();
+      if (u.disabled || u.tosViolation) return {closed: true};
+      const perfs = {};
+      for (const p of ["classical","rapid","blitz"]){ const d = (u.perfs||{})[p] || {}; perfs[p] = {rating: d.rating, games: d.games, prov: !!d.prov}; }
+      return {perfs};
+    }
+    const r = await fetch("https://api.chess.com/pub/player/" + encodeURIComponent(name.toLowerCase()) + "/stats");
+    if (!r.ok) return {status: r.status};
+    const st = await r.json(), perfs = {}, maxRd = MODELS.chesscom.max_rd || 150;
+    for (const [p, key] of [["rapid","chess_rapid"],["blitz","chess_blitz"],["daily","chess_daily"]]){
+      const d = st[key] || {}, rec = d.record || {}, last = d.last || {};
+      perfs[p] = {rating: last.rating, games: (rec.win||0)+(rec.loss||0)+(rec.draw||0), prov: (last.rd ?? 999) > maxRd};
+    }
+    return {perfs};
+  }
+
+  function howHtml(s, M){
+    const perfs = Object.keys(M.perfs), label = SITES[s].label;
+    let h = `<h3>${label}</h3><p>Data: ${M.n_players_with_fide} ${label} players with a self-reported FIDE rating between ${M.fide_range[0]} and ${M.fide_range[1]} (collected ${esc(M.generated)}). ${esc(M.source)}. Per time control we kept players with at least ${M.min_games} games and a non-provisional rating, split them ${esc(M.split)}, fitted <code>FIDE ≈ a + b × site rating</code> (least squares, refitted after trimming 3-MAD outliers), and set the range from the 10th and 90th percentiles of training errors, separately for players with fewer or more games.</p>`;
     if (Object.keys(M.thin).length) h += `<p class="warn">Too few usable pairs to fit: ${Object.entries(M.thin).map(([p,n])=>esc(p)+" ("+n+")").join(", ")}.</p>`;
-    h += `<div class="scroll"><table><tr><th>Time control</th><th>Pairs</th><th>Test players</th><th>Formula</th><th>Test MAE</th><th>“FIDE = Lichess” MAE</th><th>80% range hit rate</th><th>Typical range width</th></tr>`;
+    if (!perfs.length) return h;
+    h += `<div class="scroll"><table><tr><th>Time control</th><th>Pairs</th><th>Test players</th><th>Formula</th><th>Test MAE</th><th>“FIDE = ${label}” MAE</th><th>80% range hit rate</th><th>Typical range width</th></tr>`;
     for (const p of perfs){ const m = M.perfs[p];
-      h += `<tr><td>${p}</td><td class="num">${m.n_pairs}</td><td class="num">${m.n_test}</td><td class="num">${m.a.toFixed(0)} + ${m.b.toFixed(3)}×L</td><td class="num">${m.test_mae}</td><td class="num">${m.baseline_mae_identity}</td><td class="num">${Math.round(m.test_coverage_80*100)}%</td><td class="num">${m.median_interval_width}</td></tr>`; }
-    h += `</table></div><h3>Error by FIDE band (test players)</h3><p class="note">MAE = mean absolute error in rating points. “Lean” = average of (estimate − self-reported FIDE): positive means we over-estimate that band. A simple line pulls extremes toward the middle, so expect over-estimates at the bottom and under-estimates at the top.</p><div class="scroll"><table><tr><th>Time control</th>`;
-    const bands = M.perfs[perfs[0]] ? M.perfs[perfs[0]].by_band.map(b=>b.band) : [];
-    for (const b of bands) h += `<th>${b}</th>`;
+      h += `<tr><td>${p}</td><td class="num">${m.n_pairs}</td><td class="num">${m.n_test}</td><td class="num">${m.a.toFixed(0)} + ${m.b.toFixed(3)}×R</td><td class="num">${m.test_mae}</td><td class="num">${m.baseline_mae_identity}</td><td class="num">${Math.round(m.test_coverage_80*100)}%</td><td class="num">${m.median_interval_width}</td></tr>`; }
+    h += `</table></div><p class="note">Error by self-reported FIDE band (test players). MAE = mean absolute error in rating points. “Lean” = average of (estimate − self-reported FIDE): positive means we over-estimate that band. A simple line pulls extremes toward the middle, so expect over-estimates at the bottom and under-estimates at the top.</p><div class="scroll"><table><tr><th>Time control</th>`;
+    for (const b of M.perfs[perfs[0]].by_band) h += `<th>${b.band}</th>`;
     h += `</tr>`;
     for (const p of perfs){ h += `<tr><td>${p}</td>`;
       for (const b of M.perfs[p].by_band) h += `<td class="num">${b.n_test ? `MAE ${b.mae}<br>lean ${b.mean_signed>0?"+":""}${b.mean_signed}<br><span class="note">n=${b.n_test}</span>` : "–"}</td>`;
       h += `</tr>`; }
-    h += `</table></div>`;
-    $("how").innerHTML = h;
+    return h + `</table></div>`;
+  }
+  function renderHow(){
+    $("how").innerHTML = Object.keys(SITES).filter(s => MODELS[s]).map(s => howHtml(s, MODELS[s])).join("") || "Could not load the model files.";
   }
 
   async function run(name){
-    const out = $("out"); out.hidden = false; out.innerHTML = `<p class="note">Asking Lichess…</p>`;
-    if (!/^[A-Za-z0-9_-]{2,30}$/.test(name)) { out.innerHTML = `<p class="bad">That does not look like a Lichess username.</p>`; return; }
-    let u;
-    try {
-      const r = await fetch("https://lichess.org/api/user/" + encodeURIComponent(name), {headers:{Accept:"application/json"}});
-      if (r.status === 404) { out.innerHTML = `<p class="bad">No Lichess account with that name.</p>`; return; }
-      if (r.status === 429) { out.innerHTML = `<p class="bad">Lichess says too many requests. Try again in a minute.</p>`; return; }
-      if (!r.ok) throw new Error(r.status);
-      u = await r.json();
-    } catch(e){ out.innerHTML = `<p class="bad">Could not reach Lichess (${esc(e.message)}).</p>`; return; }
-    if (u.disabled || u.tosViolation) { out.innerHTML = `<p class="bad">This account is closed or flagged, so we do not estimate it.</p>`; return; }
-    const pick = pickPerf(u.perfs || {});
-    if (!pick) { out.innerHTML = `<p class="warn">Not enough rated games yet: we need at least ${M.min_games} games and a non-provisional rating in classical, rapid or blitz.</p>`; return; }
-    const [perf, rating, games] = pick, [lo, mid, hi] = predict(perf, rating, games), m = M.perfs[perf];
+    const s = site(), M = MODELS[s], label = SITES[s].label, out = $("out");
+    out.hidden = false;
+    if (!M || !Object.keys(M.perfs).length) { out.innerHTML = `<p class="bad">The ${label} model is not available.</p>`; return; }
+    out.innerHTML = `<p class="note">Asking ${label}…</p>`;
+    if (!/^[A-Za-z0-9_-]{2,30}$/.test(name)) { out.innerHTML = `<p class="bad">That does not look like a ${label} username.</p>`; return; }
+    let res;
+    try { res = await fetchPerfs(s, name); }
+    catch(e){ out.innerHTML = `<p class="bad">Could not reach ${label} (${esc(e.message)}).</p>`; return; }
+    if (res.status === 404) { out.innerHTML = `<p class="bad">No ${label} account with that name.</p>`; return; }
+    if (res.status === 429) { out.innerHTML = `<p class="bad">${label} says too many requests. Try again in a minute.</p>`; return; }
+    if (res.status) { out.innerHTML = `<p class="bad">${label} answered with an error (${res.status}).</p>`; return; }
+    if (res.closed) { out.innerHTML = `<p class="bad">This account is closed or flagged, so we do not estimate it.</p>`; return; }
+    const pick = pickPerf(M, res.perfs);
+    if (!pick) { out.innerHTML = `<p class="warn">Not enough rated games yet: we need at least ${M.min_games} games and an established rating in ${Object.keys(M.perfs).join(", ")}.</p>`; return; }
+    const [perf, rating, games] = pick, [lo, mid, hi] = predict(M, perf, rating, games), m = M.perfs[perf];
     out.innerHTML = `<p class="note" style="margin-top:14px">Estimated FIDE range</p>
       <div class="range">${lo} – ${hi}</div>
       <div class="grid" style="margin-top:12px">
-        <div class="stat"><b>${perf}</b><span>time control used (Lichess ${rating})</span></div>
-        <div class="stat"><b>${games}</b><span>games · reliability ${reliab(games)}</span></div>
-        <div class="stat"><b>${m.n_pairs}</b><span>players the ${perf} model learned from</span></div>
+        <div class="stat"><b>${perf}</b><span>time control used (${label} ${rating})</span></div>
+        <div class="stat"><b>${games}</b><span>games · reliability ${reliab(M, games)}</span></div>
+        <div class="stat"><b>${m.n_pairs}</b><span>players the ${label} ${perf} model learned from</span></div>
         <div class="stat"><b>±${m.test_mae}</b><span>typical error on held-out players</span></div>
       </div>
       ${m.n_pairs < 150 ? `<p class="warn">Thin data: this ${perf} model learned from only ${m.n_pairs} players, so treat the range with extra caution.</p>` : ""}
       <p class="note">Middle of the range: about ${mid}. This is an estimate from self-reported, unverified data on a biased sample, not an official FIDE rating.</p>`;
   }
 
-  $("f").addEventListener("submit", e => { e.preventDefault(); if (M) run($("u").value.trim()); });
-  fetch("data/estimator_model.json").then(r => r.json()).then(m => { M = m; renderHow(); })
-    .catch(() => { $("how").textContent = "Could not load the model file."; });
+  $("f").addEventListener("submit", e => { e.preventDefault(); run($("u").value.trim()); });
+  Promise.all(Object.entries(SITES).map(([s, cfg]) =>
+    fetch(cfg.file).then(r => r.ok ? r.json() : null).then(m => { if (m) MODELS[s] = m; }).catch(() => {})
+  )).then(renderHow);
 })();
 </script>
 </body>

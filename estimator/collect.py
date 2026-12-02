@@ -33,14 +33,29 @@ def get(client, method, url, **kw):
     return r
 
 
-def gather_ids(client, per_team):
+def search_teams(client, terms, min_members=300, pages=2):
+    """Team ids from the public team search (only team names/sizes are read)."""
+    found = []
+    for term in terms:
+        for page in range(1, pages + 1):
+            r = get(client, "GET", f"{API}/api/team/search", params={"text": term, "page": page})
+            if r.status_code != 200:
+                break
+            found += [t["id"] for t in r.json().get("currentPageResults", []) if t.get("nbMembers", 0) >= min_members]
+            time.sleep(1)
+    return [t for t in dict.fromkeys(found) if t not in TEAMS]
+
+
+def gather_ids(client, per_team, terms=()):
     ids = set(IDS.read_text().split()) if IDS.exists() else set()
+    teams = TEAMS + (search_teams(client, terms)[:40] if terms else [])
+    print(len(teams), "teams", flush=True)
     for p in PERFS:
         r = get(client, "GET", f"{API}/api/player/top/200/{p}")
         if r.status_code == 200:
             ids |= {u["id"] for u in r.json().get("users", [])}
         time.sleep(1)
-    for t in TEAMS:
+    for t in teams:
         n = 0
         try:
             with client.stream("GET", f"{API}/api/team/{t}/users", headers=HEAD, timeout=120) as r:
@@ -60,10 +75,10 @@ def gather_ids(client, per_team):
     return sorted(ids)
 
 
-def main(per_team=3000, regather=False):
+def main(per_team=3000, regather=False, terms=()):
     CACHE.mkdir(parents=True, exist_ok=True)
     with httpx.Client() as client:
-        ids = gather_ids(client, per_team) if regather or not IDS.exists() else sorted(set(IDS.read_text().split()))
+        ids = gather_ids(client, per_team, terms) if regather or not IDS.exists() else sorted(set(IDS.read_text().split()))
         done = set(DONE.read_text().split()) if DONE.exists() else set()
         todo = [i for i in ids if i not in done]
         print(len(ids), "ids,", len(todo), "to fetch", flush=True)
@@ -78,8 +93,10 @@ def main(per_team=3000, regather=False):
             with DONE.open("a") as f:
                 f.write("\n".join(batch) + "\n")
             print("fetched", k + len(batch), "/", len(todo), flush=True)
-            time.sleep(6)  # stay well under the bulk-users rate limit
+            time.sleep(10)  # stay well under the bulk-users rate limit
 
 
 if __name__ == "__main__":
-    main(int(sys.argv[1]) if len(sys.argv) > 1 else 3000, "--regather" in sys.argv)
+    terms = next((a.split("=", 1)[1].split(",") for a in sys.argv if a.startswith("--search=")), ())
+    main(int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 3000,
+         "--regather" in sys.argv or bool(terms), terms)
