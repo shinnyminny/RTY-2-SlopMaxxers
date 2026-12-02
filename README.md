@@ -58,8 +58,8 @@ In a 54-rule sweep (the "try a rule" panel on the live page), the six most accur
 
 https://rating-lab-slopmaxxers.vercel.app/estimator.html. Type your **own** Lichess username. Your browser fetches your public ratings from Lichess and applies a small model; nothing is stored, and there's no backend.
 
-- **Data:** 358 Lichess players who self-report a FIDE rating on their public profile, collected through the public Lichess API at polite rate limits. Only aggregate model numbers are in the repo; no usernames or per-person rows.
-- **Model:** a simple per-time-control fit with 80% prediction ranges. On held-out players the blitz model's error is about 226 rating points, against about 344 for "assume FIDE = Lichess". Ranges are wide, and we show them rather than a single number.
+- **Data:** 997 Lichess players who self-report a FIDE rating on their public profile, collected through the public Lichess API at polite rate limits. Only aggregate model numbers are in the repo; no usernames or per-person rows.
+- **Model:** a simple per-time-control fit with 80% prediction ranges. Error on held-out players: blitz 214 points (vs 293 for "assume FIDE = Lichess"), rapid 246 (vs 369), classical 195 (vs 274). **Known bias:** the straight line under-estimates strong players (the 2200+ band is off by several hundred points), and the page's error-by-band table shows this. Treat the result as a rough range below about 2200.
 - **Fairness and honesty:** inputs are only rating, time control and games played, never country, title, age or name (enforced by `tests/test_estimator.py`). Error is reported by rating band. The data is self-reported, unverified and from a self-selected sample, and the result is an estimate, not an official rating.
 
 ## How the harness works
