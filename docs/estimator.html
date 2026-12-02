@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Online to FIDE Estimate</title>
 <meta name="description" content="Estimate a FIDE rating range from your own Lichess or Chess.com account. An estimate from self-reported data, not an official rating.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f7f6f2;--card:#fff;--ink:#1d1d1b;--muted:#6b6a65;--line:#e3e1da;--accent:#2f5d50;--good:#2f7d4f;--bad:#b3452f;--warn:#a87412;--mono:ui-monospace,SFMono-Regular,Menlo,monospace;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#141513;--card:#1d1f1c;--ink:#ecebe6;--muted:#a3a29b;--line:#30322e;--accent:#8fc4b2;--good:#7cc79a;--bad:#ec8b74;--warn:#e2b65a;color-scheme:dark}}
@@ -34,12 +37,19 @@ button{font:inherit;padding:8px 16px;border-radius:8px;border:1px solid var(--ac
 ul.caveats{padding-left:1.2em}ul.caveats li{margin:.3em 0}
 a{color:var(--accent)}
 footer{margin-top:60px;color:var(--muted);font-size:.85rem}
+h1,h2,.range{font-family:Anton,"Mango Grotesque",Impact,"Arial Narrow",sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:-.005em}
+main>.kicker:first-child{display:block;margin-top:clamp(24px,6vh,72px)}
+h1{font-size:clamp(2.6rem,8.5vw,5.2rem);line-height:.95;margin:.15em 0 .45em}
+h1 .sub{display:block;font:400 clamp(1.3rem,2.6vw,1.65rem)/1.3 system-ui,-apple-system,Segoe UI,sans-serif;text-transform:none;letter-spacing:0;margin-top:.35em}
+h2{font-size:clamp(1.8rem,4vw,2.4rem);line-height:1}
+.range{font-size:clamp(3rem,10vw,5rem);line-height:1}
+main>h1+.lede{font-size:clamp(1.1rem,2vw,1.3rem);line-height:1.45;color:var(--ink);max-width:32em;margin:0 0 32px}
 </style>
 </head>
 <body>
 <main>
 <div class="kicker">Rating Lab · side project</div>
-<h1>Estimate your FIDE rating from your Lichess or Chess.com account</h1>
+<h1>Estimate your FIDE rating <span class="sub">from your Lichess or Chess.com account</span></h1>
 <p class="lede">Pick your site and type your <b>own</b> username. Your browser asks that site for your public ratings and applies a small model fitted on players who list a FIDE rating on that site. You get a <b>range</b>, not a number. It is an estimate, never an official rating.</p>
 
 <div class="card">
